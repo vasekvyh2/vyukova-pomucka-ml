@@ -1,0 +1,12 @@
+# Konce řádků: git je ukládá jednotně, na Windows je převede (notebooky a skripty pak fungují všude)
+* text=auto
+*.sh text eol=lf
+*.ipynb text eol=lf
+*.py text eol=lf
+*.json text eol=lf
+*.md text eol=lf
+
+# Binární soubory
+*.xz binary
+*.pdf binary
+*.png binary

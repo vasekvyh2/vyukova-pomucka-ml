@@ -1,0 +1,16 @@
+# Python 3.10 nebo novější (notebooky vznikly v Pythonu 3.12)
+# Instalace: pip install -r requirements.txt
+
+numpy>=1.26
+pandas>=2.1
+scipy>=1.11
+scikit-learn>=1.4
+matplotlib>=3.8
+plotly>=5.18
+nbformat>=5.9        # plotly ho potřebuje k vykreslení grafů v notebooku
+ipywidgets>=8.1      # interaktivní pomůcky a úlohy
+shap>=0.44           # notebook 4
+
+# Prostředí pro notebooky (JupyterLab, nebo VS Code s rozšířením Jupyter)
+jupyterlab>=4.0
+ipykernel>=6.25

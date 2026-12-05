@@ -1,0 +1,28 @@
+# Data: v gitu je jen komprimovaná kopie data/KKBOX_data.csv.xz (samotné CSV má přes 100 MB)
+data/*.csv
+
+# Zálohy a pracovní soubory, které nejsou výstupem práce
+backups/
+claude_laborator/
+
+# Průběžné soubory předpočtů (výsledky v results/ v gitu zůstávají)
+*.tmp
+results/sample_size/log_*.txt
+results/sample_size/training_cache.json
+
+# Python a Jupyter
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+
+# Virtuální prostředí
+.venv/
+venv/
+env/
+
+# Systém a editory
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

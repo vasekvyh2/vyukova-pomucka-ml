@@ -1,0 +1,34 @@
+{
+  "atributy": [
+    "membership_len",
+    "auto_renew",
+    "last_plan_days",
+    "monthly_price",
+    "days_since_canceled",
+    "trend",
+    "days_since_last_active"
+  ],
+  "kategoricke": [],
+  "vyrazene": {
+    "num_of_canceled": "korelace: dvojice s days_since_canceled (korelace r = −1,00); v pořadí metody RFE (GB) je níž (22. místo proti 3.)",
+    "last_paid": "korelace: dvojice s last_list_price (korelace r = 0,99); v pořadí metody RFE (GB) je níž (9. místo proti 8.)",
+    "last_list_price": "korelace: dvojice s monthly_price (korelace r = 0,93); v pořadí metody RFE (GB) je níž (8. místo proti 2.)",
+    "hours_listened": "korelace: dvojice s active_days (korelace r = 0,93); v pořadí metody RFE (GB) je níž (14. místo proti 6.)",
+    "finished_share": "korelace: dvojice s skip_share (korelace r = −0,93); v pořadí metody RFE (GB) je níž (19. místo proti 17.)",
+    "active_days": "korelace: dvojice s days_since_last_active (korelace r = −0,82); v pořadí metody RFE (GB) je níž (6. místo proti 4.)",
+    "no_listening": "korelace: dvojice s days_since_last_active (korelace r = 0,76); v pořadí metody RFE (GB) je níž (27. místo proti 4.)",
+    "no_payment": "rodokmen: rodokmen: no_payment = chybějící platební atributy (payment_method = „unknown“); ze skupiny je v pořadí metody RFE (GB) nejníž (26. místo; payment_method 13.)",
+    "plan_changes": "ořez: ořez: 8. z 19 zbylých atributů v pořadí metody RFE (GB); podle pravidla jedné směrodatné chyby stačí prvních 7",
+    "listening_variability": "ořez: ořez: 9. z 19 zbylých atributů v pořadí metody RFE (GB); podle pravidla jedné směrodatné chyby stačí prvních 7",
+    "payment_method": "ořez: ořez: 10. z 19 zbylých atributů v pořadí metody RFE (GB); podle pravidla jedné směrodatné chyby stačí prvních 7",
+    "discount": "ořez: ořez: 11. z 19 zbylých atributů v pořadí metody RFE (GB); podle pravidla jedné směrodatné chyby stačí prvních 7",
+    "age": "ořez: ořez: 12. z 19 zbylých atributů v pořadí metody RFE (GB); podle pravidla jedné směrodatné chyby stačí prvních 7",
+    "skip_share": "ořez: ořez: 13. z 19 zbylých atributů v pořadí metody RFE (GB); podle pravidla jedné směrodatné chyby stačí prvních 7",
+    "weekend_share": "ořez: ořez: 14. z 19 zbylých atributů v pořadí metody RFE (GB); podle pravidla jedné směrodatné chyby stačí prvních 7",
+    "free_payments": "ořez: ořez: 15. z 19 zbylých atributů v pořadí metody RFE (GB); podle pravidla jedné směrodatné chyby stačí prvních 7",
+    "registered_via": "ořez: ořez: 16. z 19 zbylých atributů v pořadí metody RFE (GB); podle pravidla jedné směrodatné chyby stačí prvních 7",
+    "variety": "ořez: ořez: 17. z 19 zbylých atributů v pořadí metody RFE (GB); podle pravidla jedné směrodatné chyby stačí prvních 7",
+    "gender": "ořez: ořez: 18. z 19 zbylých atributů v pořadí metody RFE (GB); podle pravidla jedné směrodatné chyby stačí prvních 7",
+    "city": "ořez: ořez: 19. z 19 zbylých atributů v pořadí metody RFE (GB); podle pravidla jedné směrodatné chyby stačí prvních 7"
+  }
+}

@@ -1,0 +1,818 @@
+POZNÁMKY DO TEXTU BAKALÁŘSKÉ PRÁCE
+===================================
+Vysvětlení a definice metod, které jsme probrali při tvorbě notebooků.
+Slouží jako podklad pro učebnicový výklad v textu práce. Průběžně se doplňuje.
+Čísla z našich dat jsou z datasetu KKBOX_data.csv (969 903 zákazníků, churn 8,95 %).
+Citace označené [OVĚŘIT] je potřeba před použitím zkontrolovat v originále (stránka, vydání).
+
+
+-------------------------------------------------------------------------------
+1. KORELACE – PEARSONOVA A SPEARMANOVA
+-------------------------------------------------------------------------------
+
+Co korelace měří
+- Měří, jestli se zákazníci od průměru odchylují oběma atributy stejným směrem.
+- Hodnoty od −1 do 1: +1 = když roste jeden atribut, roste vždy i druhý (body na rostoucí
+  přímce); −1 = když roste jeden, druhý vždy klesá; 0 = žádná souvislost.
+
+Pearsonova korelace
+    r = Σ (x − x̄)(y − ȳ) / √( Σ (x − x̄)² · Σ (y − ȳ)² )
+- x = hodnota zákazníka v prvním atributu, y = ve druhém, x̄ a ȳ = průměry, Σ = součet přes zákazníky.
+- Čitatel: pro každého zákazníka součin odchylek od průměru.
+    * nad průměrem v obou atributech → součin kladný
+    * pod průměrem v obou (mínus × mínus) → součin kladný
+    * v jednom nad, ve druhém pod → součin záporný
+    * přesně na průměru v jednom atributu → 0
+  Převažují-li kladné součiny, součet je kladný (atributy rostou spolu); převažují-li záporné,
+  je záporný; bez souvislosti se kladné a záporné součiny vyruší.
+- Jmenovatel: rozptyl každého atributu zvlášť. Převede čitatel na stupnici −1 až 1 a odstraní
+  závislost na jednotkách (hodiny vs. podíly 0–1).
+- Pearsonova korelace měří, jak moc body leží na PŘÍMCE.
+
+Spearmanova korelace
+- = Pearsonova korelace spočítaná z POŘADÍ místo ze samotných hodnot.
+- Postup: v každém atributu zvlášť seřadit zákazníky od nejmenší hodnoty a hodnotu nahradit
+  pořadím 1, 2, …, n; shodné hodnoty dostanou průměrné pořadí (dělí-li se dva zákazníci
+  o místa 2 a 3, dostanou oba 2,5). Pak spočítat Pearsonovu korelaci pořadí.
+- Měří, jestli atributy spolu STÁLE ROSTOU nebo KLESAJÍ (monotónní vztah), ať po přímce, nebo po křivce.
+
+Zkratka bez shodných hodnot
+    ρ = 1 − 6 · Σd² / ( n · (n² − 1) ),   d = rozdíl pořadí zákazníka v obou atributech
+- Není to jiná metoda: pořadí jsou vždy čísla 1…n, takže jejich průměr ((n + 1)/2) i rozptyl
+  (Σ (x − x̄)² = n(n² − 1)/12) známe předem. Po dosazení do Pearsonova vzorce zbudou jen
+  rozdíly d. Šestka vzniká z dvanáctky v rozptylu pořadí (12 / 2).
+- Při shodných hodnotách zkratka přesně neplatí, počítá se Pearsonův vzorec z průměrných
+  pořadí (tak to dělá pandas: corr(method="spearman")).
+
+Řešený příklad (5 zákazníků)
+    zákazník  hours_listened  pořadí x  active_days  pořadí y   d
+    A         2               1         1            1          0
+    B         5               2         4            3         −1
+    C         9               3         3            2          1
+    D         40              4         12           4          0
+    E         300             5         20           5          0
+- Pearson z pořadí (x̄ = ȳ = 3):
+    součiny (x−3)(y−3): 4, 0, 0, 1, 4 → součet 9
+    Σ (x−3)² = 10, Σ (y−3)² = 10 → r = 9 / √(10·10) = 0,9
+- Zkratka: Σd² = 2, n = 5 → ρ = 1 − 6·2 / (5·24) = 0,9 (stejný výsledek).
+- Zákazník E: 300 h, ale do výpočtu vstupuje jen pořadí 5 – při 3 000 h by výsledek byl stejný.
+  → Spearman je odolný vůči extrémním hodnotám. Obyčejná (Pearsonova) korelace ze samotných
+  hodnot by extrémní posluchač zkreslil: kdyby B a C nebyli prohození (active_days 1, 3, 4, 12, 20),
+  pořadí by se shodovala úplně a Spearman by vyšel 1, Pearson ze samotných hodnot jen 0,90.
+
+Proč Spearman pro naše data
+- Atributy jsou zešikmené, s extrémními hodnotami (stovky hodin poslechu).
+- Vztahy často nejsou přímka (např. last_paid × monthly_price: Spearman 0,94, Pearson 0,18 –
+  roční tarif = velká jednorázová platba, ale běžná měsíční cena).
+
+
+-------------------------------------------------------------------------------
+2. VOLBA HRANICE SILNÉ KORELACE
+-------------------------------------------------------------------------------
+
+- „Správná“ hranice neexistuje, je to konvence (rule of thumb).
+- |r| > 0,7: Dormann et al. (2013) – simulační studie; tradovaná hranice |r| > 0,7 je vhodný
+  ukazatel, od kdy kolinearita začíná vážně zkreslovat odhad modelu a predikci.
+- |r| > 0,8: v ekonometrii pravidlo palce, že párová korelace nad 0,8 znamená vážnou
+  multikolinearitu – Gujarati & Porter, Basic Econometrics [OVĚŘIT].
+- Podle čeho hranici zvolit:
+    * účel – pro samotnou predikci duplicity vadí méně, pro vysvětlitelnost modelu hodně
+      (důležitost se rozdělí mezi „dvojčata“),
+    * velikost vzorku (viz O'Brien 2007 u VIF),
+    * data – seřadit dvojice podle |r| a hledat MEZERU; hranice v mezeře je stabilní
+      (malá změna hranice ani dat výsledek nezmění).
+- Naše data (|r| Spearman, seřazeno):
+    1 num_of_canceled × days_since_canceled    0,996
+    2 last_paid × last_list_price              0,991
+    3 last_paid × monthly_price                0,941
+    4 last_list_price × monthly_price          0,933
+    5 active_days × hours_listened             0,932
+    6 finished_share × skip_share              0,928
+    7 active_days × days_since_last_active     0,825
+    8 hours_listened × days_since_last_active  0,792
+    9 days_since_last_active × no_listening    0,755
+   10 active_days × no_listening               0,723
+   11 hours_listened × no_listening            0,722
+      --- mezera: žádná dvojice mezi 0,72 a 0,41 ---
+   12 auto_renew × last_paid                   0,411
+- ZVOLENO |r| ≥ 0,7: shoda s literaturou (Dormann) a leží v mezeře → 11 dvojic.
+  Hranice 0,8 by vybrala 7 dvojic a oddělovala dvojice 7 a 8, které se liší jen o 0,03.
+  Kontrola citlivosti: finální sada atributů vyjde při 0,7 i 0,8 stejná (16 atributů).
+- Argumenty, kterými by šla obhájit 0,8 (pro diskusi v textu): konzervativnost (6 ze 7 dvojic
+  má |r| > 0,92 = téměř duplikáty, slabší vztahy mohou být přirozenou souvislostí chování
+  s vlastní informací); tři ze čtyř dvojic mezi 0,7 a 0,8 obsahují no_listening, jehož přesný
+  vztah zachytí rodokmen. Slabina: 0,8 neleží v mezeře.
+- Hranice nejsou ochranou proti chybám v datech: práh jen převede číslo na ano/ne; zkreslená
+  hodnota (např. kvůli náhradě chybějících hodnot nulou) se může dostat na kteroukoli stranu.
+  Spolehlivost dává kombinace metod a kontrola citlivosti.
+
+
+-------------------------------------------------------------------------------
+3. VIF (VARIANCE INFLATION FACTOR)
+-------------------------------------------------------------------------------
+
+Postup pro každý atribut
+1. Lineární regrese: atribut vyjádřit jako vážený součet ostatních atributů,
+   např. discount ≈ b₀ + b₁·last_list_price + b₂·last_paid + …
+2. R² (koeficient determinace) = jakou část rozptylu atributu odhad vysvětlil:
+       R² = 1 − (součet čtverců chyb odhadu) / (součet čtverců odchylek od průměru)
+   0 = ostatní atributy o něm nic neříkají, 1 = dopočítáme ho přesně.
+3. VIF = 1 / (1 − R²).
+
+Příklad: discount = last_list_price − last_paid → regrese najde b₁ = 1, b₂ = −1, odhad bez chyby,
+R² = 1, VIF = ∞.
+
+Vztah R² a VIF
+    R²      VIF
+    0       1
+    0,80    5
+    0,90    10
+    0,95    20
+    0,99    100
+    0,999   1 000
+- VIF nenese informaci navíc – je to jen jiný zápis R². Hranice VIF ≥ 10 a R² ≥ 0,9 vyberou
+  stejné atributy. Pro samotné rozhodování podle prahu je to jedno.
+- Proč se VIF používá:
+    * standardní nástroj regresní diagnostiky (učebnice, knihovny) – studenti na něj narazí,
+    * přímý význam: kolikrát se zvětší rozptyl odhadu váhy atributu v lineárním modelu kvůli
+      tomu, že ho ostatní atributy opakují („variance inflation“). Při VIF = 10 je směrodatná
+      chyba váhy √10 ≈ 3,2× větší → váha může při malé změně dat přeskočit z kladné na zápornou,
+    * roztáhne horní konec stupnice (R² 0,90 vs. 0,99 vypadá blízko, VIF 10 vs. 100).
+
+Hranice VIF
+- VIF > 5 nebo > 10 = problematická kolinearita (James et al., ISLR) [OVĚŘIT stránku/vydání].
+- VIF > 5 obava, > 10 vážný problém (Menard 2001) [OVĚŘIT stránku].
+- O'Brien (2007): pravidla „VIF 10“ (a „VIF 4“) se nesmí používat mechanicky; hodnoty VIF 10,
+  20, 40 i vyšší samy o sobě neznamenají špatný výsledek – je nutné je posuzovat v kontextu
+  dalších faktorů (velikost vzorku, vysvětlený rozptyl závislé proměnné). U velkých dat vadí
+  vysoký VIF přesnosti odhadů méně.
+- Proč jsou hranice korelace a VIF různě přísné: pocházejí z různých tradic (čištění atributů
+  vs. diagnostika regrese – VIF 10 je hranice pro VÁŽNÝ problém). Převod pro samotnou dvojici
+  (R² = r²):
+      |r| ≥ 0,7  → R² 0,49 → VIF 2,0
+      |r| ≥ 0,8  → R² 0,64 → VIF 2,8
+      VIF ≥ 5    → R² 0,80 → |r| 0,89
+      VIF ≥ 10   → R² 0,90 → |r| 0,95
+
+Výsledky VIF v našich datech (náhrada chybějících hodnot nulou)
+- ∞: discount, last_list_price, last_paid; last_plan_days 87,1; no_listening 31,8; finished_share 17,3.
+
+Proč no_listening má vysoký VIF bez silné dvojice
+- no_listening = 1 ⇔ active_days = 0, přesto Spearman jen −0,72: vztah je „schod“
+  (u posluchačů se active_days mění 1–28, no_listening zůstává 0), korelace měří plynulý pohyb.
+- S podíly poslechu korelaci spočítat nejde: u všech 214 tis. neposlouchajících chybí, po
+  vynechání chybějících hodnot zbydou jen zákazníci s no_listening = 0 (konstanta).
+- VIF počítá s doplněnými nulami a vidí kombinaci: nula v active_days, hours_listened i ve všech
+  podílech → téměř jistě no_listening = 1 (R² ≈ 0,97).
+
+Proč VIF nenašel všechny silné dvojice ze Spearmana
+    dvojice                                  Spearman  Pearson (s nulami)  VIF
+    num_of_canceled × days_since_canceled     −1,00     −0,83               3,4 / 3,3
+    last_paid × monthly_price                  0,94      0,18               ∞ / 4,8
+    active_days × hours_listened               0,93      0,64               2,8 / 2,1
+    finished_share × skip_share               −0,93      0,00               17,3 / 6,5
+1. VIF je lineární, Spearman pracuje s pořadím (nelineární monotónní vztahy, extrémní hodnoty).
+2. VIF počítáme s nulami místo chybějících hodnot – u finished_share × skip_share nuly
+   u neposlouchajících vztah zahladí.
+3. Různě přísné hranice (VIF ≥ 10 ≈ |r| ≥ 0,95 u dvojice).
+→ Metody se doplňují: korelace najde monotónní dvojice, VIF atributy dopočitatelné
+  z kombinace více atributů (trojice cen, kterou korelace nenajde).
+
+Citlivost VIF na způsob doplnění chybějících hodnot
+    atribut                         nula    jen úplné řádky   medián
+    discount, last_list_price,
+    last_paid                       ∞       ∞                 ∞
+    last_plan_days                  87,1    94,2              86,8
+    no_listening                    31,8    – (konstantní)    4,2
+    finished_share                  17,3    6,4               5,1
+    skip_share                      6,5     6,2               4,9
+    variety                         5,4     1,1               1,1
+- Skutečné matematické vztahy (ceny) jsou stabilní; atributy poslechu zkresluje náhrada nulou
+  (22 % zákazníků v únoru neposlouchalo → umělá skupina „samé nuly“).
+- Ve finální sadě (13 číselných atributů) je VIF < 10 při všech třech způsobech (max 2,4).
+- Pro text: způsob doplnění chybějících hodnot mění výsledek metody.
+
+
+-------------------------------------------------------------------------------
+4. RODOKMEN ATRIBUTŮ
+-------------------------------------------------------------------------------
+- Nepočítá, využívá znalost vzorců, kterými atributy vznikly při agregaci (sloupec vznikl_z
+  v POPIS_ATRIBUTU).
+- Použitelný jen tam, kde známe původní atributy a vzorce – typicky u atributů, které si
+  agregujeme sami; u převzatého datasetu jen tehdy, jsou-li vzorce v dokumentaci.
+- Z každé skupiny „odvozený atribut + jeho zdroje“ stačí vyřadit jeden atribut (např.
+  monthly_price = last_paid / last_plan_days · 30: tři atributy nesou dvě nezávislé informace).
+- V oblasti cen se překrývá pět konfliktů; vyřazení last_paid vyřeší obě rodokmenové skupiny
+  a dvě korelační dvojice; last_list_price se vyřazuje kvůli zbylé korelaci s monthly_price (0,93).
+
+
+-------------------------------------------------------------------------------
+5. KONTINGENČNÍ TABULKA, CHÍ-KVADRÁT A CRAMÉROVO V
+-------------------------------------------------------------------------------
+
+Výslovnost: Cramérovo V = „kramérovo vé“ (Harald Cramér, švédský matematik, 1893–1985);
+χ² = „chí kvadrát“; η² = „éta na druhou“.
+
+Postup
+1. Kontingenční tabulka – počty zákazníků v každé kombinaci kategorií.
+2. Očekávané počty při nezávislosti: součet řádku × součet sloupce / počet všech zákazníků.
+3. χ² = Σ (skutečný − očekávaný)² / očekávaný přes všechna políčka.
+4. Cramérovo V = √( χ² / (n · (k − 1)) ), n = počet zákazníků, k = menší z počtu řádků a sloupců.
+   n·(k − 1) je největší možná hodnota χ² → V je na stupnici 0–1.
+
+Příklad A (dva kategorické atributy, 100 zákazníků)
+                karta   převod   celkem
+    muž          40      10       50
+    žena         10      40       50
+    celkem       50      50      100
+- očekávaný počet v každém políčku: 50 · 50 / 100 = 25
+- χ² = 4 · (15² / 25) = 36; V = √(36 / 100) = 0,6
+- 25/25/25/25 → χ² = 0, V = 0; 50/0/0/50 → χ² = 100, V = 1.
+
+Příklad B (atribut × churn, auto_renew, 1 000 zákazníků)
+                         odešel   zůstal   celkem
+    zapnuto              45       855      900     (5 % odchází)
+    vypnuto              45       55       100     (45 % odchází)
+    celkem               90       910     1000     (9 %)
+- očekávané: zapnuto 81 / 819, vypnuto 9 / 91
+- χ² = 16 + 1,6 + 144 + 14,2 = 175,8; V = √(175,8 / 1000) = 0,42
+- Stejná procenta, 10 000 zákazníků → χ² = 1 758, ale V = √(1758 / 10000) = 0,42.
+  → χ² měří kombinaci síly vztahu a počtu zákazníků; V jen sílu vztahu.
+
+χ² test vs. Cramérovo V
+- Nejsou to dvě metody: χ² je mezikrok, V jeho porovnatelná podoba.
+- p-hodnota (z χ² testu) odpovídá na otázku „souvisí atribut s cílem VŮBEC?“ (pravděpodobnost,
+  že by takový rozdíl vznikl náhodou).
+- Cramérovo V odpovídá na otázku „JAK SILNĚ souvisí?“.
+- U velkých dat (50 000 zákazníků) je p-hodnota prakticky nulová skoro u všeho → porovnávat
+  podle V (velikost účinku, effect size).
+- Použití: v 2.1 atribut × atribut (duplicity kategorických atributů), v 2.4 atribut × churn
+  (přínos k předpovědi). Binární číselné atributy (0/1) se chovají jako kategorie.
+
+Naše data
+- Nejsilnější vztah mezi kategorickými atributy: gender × city (V = 0,62) – způsobený
+  chybějícími údaji: u zákazníků z city_1 (46 % zákazníků) je pohlaví v 97 % neznámé, u ostatních
+  měst ve 29 %; zákazník s neznámým městem má neznámé pohlaví vždy.
+- Nejsilnější vztah k churnu z kategorických: payment_method (V = 0,46).
+
+
+-------------------------------------------------------------------------------
+6. MUTUAL INFORMATION (VZÁJEMNÁ INFORMACE)
+-------------------------------------------------------------------------------
+- Měří, o kolik se sníží nejistota o cílové proměnné, když známe hodnotu atributu.
+- Nejistota = entropie skupiny, ve které odchází podíl p:
+      H = −p·log₂ p − (1 − p)·log₂ (1 − p)
+  H = 0 při jistotě (odcházejí všichni/nikdo), maximum 1 při p = 0,5.
+- MI = H(bez atributu) − vážený průměr H ve skupinách podle atributu.
+- Příklad: 100 zákazníků, 10 odejde: H = 0,469. Atribut rozdělí na 2 × 50: X 9 odchodů
+  (p = 0,18, H = 0,680), Y 1 odchod (p = 0,02, H = 0,141). Vážený průměr 0,411.
+  MI = 0,469 − 0,411 = 0,058. (Stejný podíl v obou skupinách → MI = 0; dokonalé rozdělení → 0,469.)
+- Nezáleží na tvaru vztahu → zachytí i nelineární vztah; funguje pro číselné i kategorické.
+- scikit-learn (mutual_info_classif): u spojitých atributů odhad z nejbližších sousedů,
+  výsledek v natech (přirozený logaritmus), ne v bitech.
+- Naše data: monthly_price má podle MI 2. nejsilnější vztah k churnu, podle ANOVA až 10.,
+  podle RFE s logistickou regresí 15. → nelineární vztah (viz partial dependence: nejnižší riziko
+  kolem 100 NT$, nejvyšší kolem 129 NT$).
+
+
+-------------------------------------------------------------------------------
+7. ANOVA F-TEST
+-------------------------------------------------------------------------------
+- Zjišťuje, jestli se průměr číselného atributu liší mezi skupinami (odcházející / zůstávající),
+  vzhledem k rozptylu uvnitř skupin.
+- F = (rozptyl mezi skupinami / df_mezi) / (rozptyl uvnitř skupin / df_uvnitř)
+  df_mezi = počet skupin − 1, df_uvnitř = počet pozorování − počet skupin.
+- η² = SS_mezi / SS_celkem = podíl rozptylu atributu vysvětlený rozdělením do skupin.
+- Příklad: odcházející 8, 10, 12 (průměr 10), zůstávající 18, 20, 22 (průměr 20), celkový průměr 15.
+    SS_mezi = 3·(10−15)² + 3·(20−15)² = 150 (df 1)
+    SS_uvnitř = 4 + 0 + 4 + 4 + 0 + 4 = 16 (df 4)
+    F = (150/1) / (16/4) = 37,5; η² = 150 / 166 = 0,90
+  Stejné průměry, větší rozptyl uvnitř (0, 10, 20 a 10, 20, 30): SS_uvnitř = 400, F = 1,5.
+- Porovnává jen průměry → nevidí nelineární vztahy (U-tvar může dát stejné průměry).
+- U velkých dat p-hodnoty prakticky nulové → porovnávat podle η².
+
+
+-------------------------------------------------------------------------------
+8. NELINEÁRNÍ VZTAH A LINEÁRNÍ MODEL (proč metody kombinovat)
+-------------------------------------------------------------------------------
+- Lineární model (logistická regrese) vidí jen „čím víc, tím víc/míň“ – sklon přímky.
+- U-tvar (příklad: cena 100 → 20 % odchodů, 150 → 5 %, 200 → 20 %): nejlépe padnoucí přímka je
+  vodorovná (~15 %), sklon 0 → lineární model usoudí, že cena nehraje roli.
+- MI se na sklon neptá: znalost ceny výrazně mění podíl odcházejících → vysoké hodnocení.
+- Přímka se tu kreslí jako cena (x) × pravděpodobnost odchodu (y); churn je 0/1, nekreslí se
+  jako spojitá osa.
+- Druhý důvod nízkého hodnocení monthly_price v lineárním RFE: soupeří s „dvojčaty“ last_paid
+  a last_list_price (korelace > 0,9), lineární model si vliv rozdělí.
+
+
+-------------------------------------------------------------------------------
+9. OMEZENÍ DAT (pro kapitolu Omezení / Data)
+-------------------------------------------------------------------------------
+- auto_renew: v datech KKBox neexistuje nastavení účtu, is_auto_renew je sloupec tabulky
+  transactions (vlastnost konkrétní transakce). Atribut = „poslední platba proběhla jako
+  automatické prodloužení“, ne aktuální nastavení uživatele. Změna nastavení po platbě se
+  v datech neprojeví do další transakce; zrušení (is_cancel = 1) je v agregaci v tabulce
+  cancels (num_of_canceled, days_since_canceled), ne v auto_renew.
+
+
+-------------------------------------------------------------------------------
+ZDROJE
+-------------------------------------------------------------------------------
+- Dormann, C. F., Elith, J., Bacher, S., et al. (2013). Collinearity: a review of methods to deal
+  with it and a simulation study evaluating their performance. Ecography, 36(1), 27–46.
+  https://doi.org/10.1111/j.1600-0587.2012.07348.x
+- O'Brien, R. M. (2007). A Caution Regarding Rules of Thumb for Variance Inflation Factors.
+  Quality & Quantity, 41(5), 673–690. https://doi.org/10.1007/s11135-006-9018-6
+- James, G., Witten, D., Hastie, T., Tibshirani, R. An Introduction to Statistical Learning
+  (kapitola Linear Regression, oddíl Collinearity) [OVĚŘIT vydání a stránku].
+- Menard, S. (2001). Applied Logistic Regression Analysis (2. vyd.). SAGE [OVĚŘIT stránku].
+- Gujarati, D. N., Porter, D. C. Basic Econometrics (kapitola Multicollinearity, pravidlo 0,8) [OVĚŘIT].
+- Johnston, R., Jones, K., Manley, D. (2018). Confounding and collinearity in regression analysis:
+  a cautionary tale and an alternative procedure. Quality & Quantity, 52(4), 1957–1976.
+  https://doi.org/10.1007/s11135-017-0584-6 (uvádí přísnější VIF ≥ 2,5) [OVĚŘIT].
+
+
+-------------------------------------------------------------------------------
+10. LINEÁRNÍ REGRESE A R² (podklad pro výklad VIF)
+-------------------------------------------------------------------------------
+
+Myšlenka VIF jednou větou
+- „Zakryju jeden sloupec – dokážu ho uhodnout z ostatních?“ Když ano, nese informaci,
+  kterou už v datech máme.
+
+Recept (regresní rovnice)
+    odhad y = b₀ + b₁ · x₁ + b₂ · x₂ + …
+- b jsou koeficienty receptu, STEJNÉ pro všechny řádky (zákazníky); mění se jen dosazené x.
+- b₀ = výchozí hodnota při x = 0; b₁ = o kolik se odhad změní, když x₁ vzroste o 1
+  (ostatní atributy beze změny).
+- b se počítají z dvojic (x, y), kde známe obojí – y ve vzorci je (Σ (x − x̄)(y − ȳ)).
+  Recept se „naučí“ na známých případech a pak by šel použít na nové (analogie taxík:
+  z účtenek nástupní cena + cena za km, pak cena jen z km). Ve VIF y známe vždy – recept
+  slouží jako test, jestli je y v ostatních atributech obsažené.
+- Příklad z dat: discount = 0 + 1 · last_list_price + (−1) · last_paid, chyba 0 → R² = 1, VIF = ∞.
+
+Metoda nejmenších čtverců
+- Hledají se b s nejmenším součtem čtverců chyb Σ (y − odhad)². Součet chyb jako funkce b
+  je „miska“; dno = místo, kde jsou všechny derivace nulové → hotové vzorce (žádné zkoušení).
+- Jeden atribut:
+      b₁ = Σ (x − x̄)(y − ȳ) / Σ (x − x̄)²
+      b₀ = ȳ − b₁ · x̄
+- Více atributů: soustava rovnic, maticově b = (XᵀX)⁻¹ Xᵀ y (v kódu np.linalg.lstsq).
+- Logistická regrese hotový vzorec nemá – váhy se hledají iterativně (postupné kroky „z kopce“
+  k minimu chyby), ne náhodným zkoušením.
+
+Intuice vzorců
+- b₀: nejlepší přímka vždy prochází těžištěm dat (x̄, ȳ) → ȳ = b₀ + b₁·x̄ → b₀ = ȳ − b₁·x̄.
+- b₁ = vážený průměr sklonů „provázků“ ze středu (x̄, ȳ) ke každému bodu:
+      sklon_i = (y_i − ȳ) / (x_i − x̄), váha_i = (x_i − x̄)²
+      Σ váha·sklon / Σ váha = Σ (x − x̄)(y − ȳ) / Σ (x − x̄)²   (jedno (x − x̄) se pokrátí)
+  Body daleko od středu (dlouhý provázek) mají spolehlivý sklon → velká váha; bod se
+  x = x̄ má váhu 0 (sklon by byl dělení nulou).
+
+R² (koeficient determinace)
+    R² = 1 − Σ (y − odhad)² / Σ (y − ȳ)²
+- Σ (y − ȳ)² = jak moc se zákazníci v y liší (chyby receptu „odhad = průměr“).
+- R² = podíl rozdílů, který recept vysvětlil; 1 − R² = „vlastní“ informace atributu.
+- Pozor na pořadí operací: 1 − (chyby / celkem), ne (1 − chyby) / celkem.
+- Nejlepší přímka s b₀ nemá nikdy R² < 0 (nejhorší je „odhad = průměr“ s R² = 0).
+- VIF = 1 / (1 − R²) = převrácená hodnota vlastní informace atributu.
+
+Řešená úloha (5 zákazníků, x = aktivní týdny, y = hodiny poslechu)
+    x: 1 2 3 4 5    y: 5 9 11 11 14    x̄ = 3, ȳ = 10
+    Σ (x − x̄) = 0, Σ (y − ȳ) = 0  (vždy nula – kontrola průměru)
+    Σ (x − x̄)(y − ȳ) = 20, Σ (x − x̄)² = 10 → b₁ = 2, b₀ = 10 − 2·3 = 4
+    odhady 6, 8, 10, 12, 14; chyby −1, 1, 1, −1, 0; Σ chyb² = 4
+    Σ (y − ȳ)² = 25 + 1 + 1 + 1 + 16 = 44
+    R² = 1 − 4/44 = 1 − 1/11 = 10/11 ≈ 0,909; VIF = 1 / (1/11) = 11
+    Sklony provázků: A 2,5 (váha 4), B 1 (1), C – (0), D 1 (1), E 2 (4)
+    → (10 + 1 + 1 + 8) / 10 = 2 = b₁
+- Interaktivní ukázka (posuvníky b₀, b₁, chyby, R²): artifact „Regrese a R² v grafu“.
+
+Proč „variance inflation“
+- Dva skoro stejné atributy v modelu (active_days, hours_listened): data neřeknou, komu
+  přisoudit zásluhu (0,5/0,5 předpovídá skoro stejně jako 2/−1) → odhady vah se při malé
+  změně dat „rozhoupou“. VIF = kolikrát se zvětší rozptyl odhadu váhy oproti situaci, kdy by
+  atribut byl jedinečný.
+
+Proč je nalezené minimum opravdu nejmenší (důkaz na řešené úloze)
+- chyba² = plocha čtverečku se stranou rovnou chybě; regrese minimalizuje součet ploch.
+- Přímky středem (x̄, ȳ), měníme sklon b₁: chyba_i = (y_i − ȳ) − b₁(x_i − x̄)
+      Σ chyb² = Σ (y − ȳ)² − 2b₁ Σ (x − x̄)(y − ȳ) + b₁² Σ (x − x̄)²
+  Úloha: = 44 − 40 b₁ + 10 b₁²  (b₁ = 0, 1, 2, 3 → 44, 14, 4, 14)
+- Parabola otevřená nahoru (Σ (x − x̄)² > 0) → jediné minimum ve vrcholu.
+- Doplnění na čtverec: 10 b₁² − 40 b₁ + 44 = 10 (b₁ − 2)² + 4 ≥ 4, rovnost jen pro b₁ = 2.
+- Vrchol paraboly a·b² + c·b + d: b = −c / (2a) = Σ (x − x̄)(y − ȳ) / Σ (x − x̄)² → vzorec pro b₁.
+- Přímka prochází středem: síly nahoru/dolů se vyrovnají ⇔ Σ chyb = 0 ⇔ b₀ + b₁ x̄ = ȳ.
+- Více koeficientů: paraboloid (miska) – součet čtverců je konvexní, jediné dno, stačí
+  najít místo s nulovými derivacemi.
+- Fyzikální analogie: body = hřebíky, přímka = volná tyčka připojená svislými pružinkami;
+  energie pružinky ∝ d² → tyčka se ustálí v minimu Σ chyb². Rovnováha sil → průchod středem,
+  rovnováha momentů (vzdálené body mají delší páku) → sklon.
+- b₀ = y = kx + q ze školy: k = b₁ (směrnice), q = b₀ (absolutní člen, průsečík s osou y,
+  angl. intercept, ve statistice β₀, v ML bias/w₀). b₀ není pevný bod, ale výsledek – přímka
+  se „otáčí“ kolem středu (x̄, ȳ), b₀ = ȳ − b₁ x̄.
+
+
+-------------------------------------------------------------------------------
+11. JAK VIF POUŽÍVÁ LINEÁRNÍ REGRESI
+-------------------------------------------------------------------------------
+- Pro každý z 23 číselných atributů zvlášť: atribut se „zakryje“ a stane se y, zbylých 22
+  atributů jsou vstupy x₁ … x₂₂. Metoda nejmenších čtverců najde b₁ … b₂₂, z odhadů se spočte
+  R² = 1 − Σ chyb² / Σ (y − ȳ)² a VIF = 1 / (1 − R²). Celkem tedy 23 regresí.
+- Výsledky na našich datech: discount R² 1,000 → VIF ∞ (discount = last_list_price − last_paid);
+  last_plan_days 0,989 → 87,1; no_listening 0,969 → 31,8; finished_share 0,942 → 17,3;
+  skip_share 0,846 → 6,5; variety 0,815 → 5,4; ostatní R² < 0,8, VIF < 5.
+- Čtení: u finished_share vysvětlí ostatní atributy 94 % rozptylu, vlastní informace
+  zbývá 6 % → VIF ≈ 1 / 0,06 ≈ 17.
+- V kódu chybí b₀: atributy jsou standardizované (průměr 0), nejlepší nadrovina prochází
+  těžištěm (0, …, 0), proto b₀ = 0; a protože ȳ = 0, platí Σ (y − ȳ)² = Σ y².
+
+
+-------------------------------------------------------------------------------
+12. VIF A JINÉ MODELY NEŽ LINEÁRNÍ (stromy)
+-------------------------------------------------------------------------------
+- VIF se POČÍTÁ lineární regresí, ale MĚŘÍ vlastnost dat: lze atribut lineárně složit
+  z ostatních? To platí bez ohledu na to, jaký model se pak trénuje.
+- Název „inflace rozptylu“ se týká jen lineárních modelů (lineární/logistická regrese):
+  při multikolinearitě jsou odhady koeficientů nestabilní. Stromy (DT, RF, GB) koeficienty
+  nemají, multikolinearita je „nerozbije“ – strom si při dělení vybere jednoho z dvojčat.
+- U stromů má multikolinearita jiné důsledky: důležitost (feature importance, SHAP) se
+  rozdělí mezi dvojčata (viz NB4, duplikáty) a model je zbytečně složitější.
+- Lineární nadbytečnost ≠ nadbytečnost pro strom. Příklad discount = last_list_price −
+  last_paid: lineární model rozdíl dopočítá sám (b = +1, −1), nic neztratí. Strom dělí podle
+  jednoho atributu najednou, rozdíl dvou atributů napodobí jen mnoha děleními („schody“).
+  Odstranit discount by strom mohlo poškodit. Proto referenční řešení z trojice ponechává
+  discount a vyřazuje last_paid a last_list_price.
+- Opačně: nelineární závislost (no_listening jako „schod“) zachytí VIF jen částečně, pro
+  strom může být atribut nadbytečný úplně.
+- Závěr pro práci: VIF (i korelace) je hrubé síto; zda odstranění neuškodí konkrétnímu
+  modelu, ověřuje až evaluace. Na našich datech: GB PR-AUC 0,580 (16 atributů) vs 0,587
+  (všechny) na testu, 0,578 vs 0,581 na validaci → pokles malý.
+
+
+-------------------------------------------------------------------------------
+13. VIF vs. SPEARMAN – proč každá metoda najde něco jiného (pro kapitolu 2.8 / text BP)
+-------------------------------------------------------------------------------
+(Vyjmuto z NB2 kap. 2.2 – srovnání metod patří až do 2.8.)
+- VIF našel trojici discount / last_list_price / last_paid (VIF = inf), kterou korelace
+  nenašla: discount jde dopočítat až ze DVOU cen najednou, korelace vidí jen dvojice.
+- Silné dvojice ze Spearmana s nízkým VIF (VIF uveden pro každý atribut dvojice zvlášť):
+  num_of_canceled × days_since_canceled: Spearman −1,00, Pearson s nulami −0,83, VIF 3,4 a 3,3
+  last_paid × monthly_price: 0,94, 0,18, VIF inf a 4,8
+  active_days × hours_listened: 0,93, 0,64, VIF 2,8 a 2,1
+  finished_share × skip_share: −0,93, 0,00, VIF 17,3 a 6,5
+- Důvod 1 – přímka vs. pořadí. Příklad 7 zákazníků: šest měsíčních (last_paid = monthly_price:
+  99, 119, 129, 149, 149, 180), sedmý roční tarif last_paid 1 788, monthly_price 149.
+  Spearman 0,90 (G posune pořadí jen o pár míst), Pearson 0,21 (G je hodnotou daleko).
+- Důvod 2 – doplněné nuly. 5 posluchačů finished/skip 0,9/0,1 … 0,1/0,9 → korelace −1;
+  přidáme 5 neposlouchajících s (0, 0) → korelace +0,22, vztah se otočí.
+- Důvod 3 – přísnost hranice. U jediného prediktoru R² = r²: r 0,70 → VIF 2,0;
+  r 0,90 → VIF 5,3; r 0,95 → VIF 10. VIF ≥ 10 je mnohem přísnější než |r| ≥ 0,7.
+- Závěr: metody se doplňují – korelace najde dvojice, které spolu stoupají/klesají,
+  VIF atributy složitelné z kombinace více jiných.
+
+
+-------------------------------------------------------------------------------
+15. WRAPPER METODY: PROČ JEN RFE (podklad: doplnek_wrapper_vsechny_modely.ipynb)
+-------------------------------------------------------------------------------
+- Wrapper metoda je z definice vázaná na model („se kterými atributy funguje TENTO model“).
+  Tabulka metoda × model: srovnání v jednom sloupci (stejný model, jiná metoda) a v jednom
+  řádku (stejná metoda, jiný model) je férové; úhlopříčně (jiná metoda i model) ne.
+- Hlasování: kdyby se počítaly dopředná a zpětná s LR + RFE (LR) + L1, měla by lineární
+  regrese 4 hlasy ze 7 → hlasování by nadržovalo lineárnímu modelu. Proto hlasuje jen
+  RFE × 4 modely + L1 (5 hlasů, každý model jeden).
+- Ověření (stejná data, vzorky, PR-AUC na validaci, pravidlo 1 SE; SE = 0,008):
+  LR: dopředná 0,498 / zpětná 0,499 / RFE 0,496 (RFE −0,003), 1 min vs 2 s
+  DT: 0,546 / 0,541 / 0,533 (RFE −0,012 – víc než SE!), 3 min vs 9 s
+  RF: 0,575 / 0,574 / 0,569 (−0,006), 15 min vs 42 s
+  GB: 0,561 / 0,563 / 0,558 (−0,005), 20 min vs 43 s
+- Velikost sad skoro stejná (LR 7/7/7, DT 4/4/4, RF 10/9/10, GB 7/8/6); složení se liší
+  hlavně výběrem „dvojčete“ (last_paid vs monthly_price); auto_renew a days_since_canceled
+  ve všech 12 sadách.
+- Závěr: RFE srovnatelná v rámci nejistoty měření u LR, RF, GB (včetně hlavního modelu GB),
+  10–30× rychlejší. U DT horší (důležitost z jediného stromu je nestabilní) → poctivě uvést
+  jako omezení; DT má v hlasování jen 1 hlas z 5.
+- RFE není „nejlepší“, ale rozumný kompromis přesnost × čas.
+
+
+-------------------------------------------------------------------------------
+16. HLAVNÍ MODEL: GRADIENT BOOSTING
+-------------------------------------------------------------------------------
+[ČÁST PRÁCE (odhad): metodika, volba modelu; úvod praktické části]
+- Hlavním modelem práce je gradient boosting (GB). Zvolili jsme ho v předchozí verzi práce
+  porovnáním čtyř modelů (logistická regrese, rozhodovací strom, random forest, GB).
+- Zjednodušení: nastavení práce (hledání prahu, zacházení s nevyváženými třídami, kalibrace)
+  ladíme a ověřujeme tak, aby nejlépe fungovalo na GB. Ostatní tři modely slouží ke
+  srovnání; u nich výsledky platí jen orientačně.
+- V textu proto u každého grafu nebo tabulky uvést, na jakém modelu je spočítaný
+  (kalibrační graf i porovnání úprav tříd v notebooku 3 jsou na GB).
+
+
+-------------------------------------------------------------------------------
+17. KALIBRACE MODELU (podklad: cast3_sampling.ipynb, kapitola 3.2; graf_kalibrace.pdf)
+-------------------------------------------------------------------------------
+[ČÁST PRÁCE (odhad): praktická část, kapitola Nevyvážené třídy a volba prahu;
+ teorie kalibrace případně do teoretické části u metrik]
+
+Co je kalibrace
+- Model je kalibrovaný, když jeho pravděpodobnostem můžeme věřit: ze zákazníků, kterým
+  přidělí 34 %, jich opravdu odejde zhruba 34 %.
+- Kalibrační graf (reliability diagram): osa x = předpověď modelu (zákazníci rozdělení do
+  pásem podle předpovědi), osa y = skutečný podíl odcházejících v pásmu. Kalibrovaný model
+  leží na diagonále, model nadhodnocující riziko pod ní.
+- Kalibrace a pořadí jsou dvě různé věci: model může zákazníky seřadit dobře (vysoké
+  PR-AUC) a přitom mít čísla posunutá. PR-AUC kalibraci nepozná.
+
+Proč je model bez úprav kalibrovaný
+- LR a GB se učí minimalizovat logaritmickou ztrátu (log-loss). Ta odměňuje poctivé odhady
+  pravděpodobnosti. Na datech se skutečným poměrem tříd (churn 8,95 %) se model naučí
+  i skutečnou četnost odchodů.
+
+Proč úpravy tříd kalibraci rozbijí
+- Váhy tříd (class_weight="balanced"), undersampling i oversampling 1 : 1 nutí model chovat
+  se, jako by odcházela polovina zákazníků. Model se naučí pravděpodobnost v tomto
+  umělém světě, a proto všechny odhady posune nahoru.
+- Posun je systematický, ne náhodný: šance odchodu p / (1 − p) se vynásobí zhruba poměrem
+  tříd (u nás asi 1 : 10). Odhad 34 % pak odpovídá skutečným asi 5 %. Čím nevyváženější
+  data, tím větší posun. Je to matematický důsledek úpravy, ne vlastnost našich dat.
+- Naše čísla (GB, 50 000 zákazníků, validační vzorek):
+    bez úprav:        předpověď 0,344 → skutečnost 0,332; předpověď 0,54 → skutečnost 0,54
+    s úpravami tříd:  předpověď kolem 0,34 → skutečnost asi 0,05; předpověď kolem 0,54 → 0,11 až 0,13
+    PR-AUC: bez úprav 0,59, s úpravami 0,55 až 0,58 (pořadí skoro stejné, jen posunutá čísla)
+- Důsledek pro teoretický práh: vzorec cena nabídky / (úspěšnost × hodnota zákazníka) = 0,33
+  platí jen pro kalibrovaný model. Zisk při prahu 0,33 na validaci:
+    bez úprav 621 800 Kč; váhy tříd −1 040 400 Kč (osloví 31 620 zákazníků, odchází z nich
+    jen 22 %); undersampling −1 359 500 Kč; oversampling −841 600 Kč.
+
+Porovnání kalibrace čtyř modelů bez úprav (výchozí nastavení, 50 000 zákazníků, validace)
+- Průměrná předpověď u všech čtyř 0,089 až 0,091, skutečný churn 0,0895: v průměru sedí
+  všechny. Liší se rozložením po pásmech (předpověď → skutečnost):
+    GB:  téměř na diagonále v celém rozsahu (0,344 → 0,332; 0,541 → 0,543; 0,936 → 0,963)
+    RF:  velmi dobrá, uprostřed mírně nadhodnocuje (0,344 → 0,315; 0,447 → 0,425),
+         nahoře mírně podhodnocuje (0,752 → 0,838)
+    LR:  v průměru dobrá, ale zubatá (0,455 → 0,716; 0,948 → 0,860); pásma jsou malá
+         (458 a 891 zákazníků), takže část je šum
+    DT:  nejhorší, systematicky nadhodnocuje (0,351 → 0,260; 0,438 → 0,361; 0,533 → 0,406),
+         dole podhodnocuje (0,008 → 0,033); odhad vychází z několika zákazníků v listu
+         stromu, je hrubý a zašuměný
+- Formulace do textu: „Graf ukazuje gradient boosting; random forest je kalibrovaný
+  podobně, rozhodovací strom výrazně hůř.“ Tvrzení „model bez úprav je kalibrovaný“
+  neplatí obecně pro všechny modely.
+
+Kdy model bez úprav kalibrovaný NENÍ (obecně, pro teoretickou část)
+- Random forest: průměrování stromů stahuje odhady ke středu.
+- Naivní Bayes: přehnaně sebejistý (předpokládá nezávislé atributy).
+- Přeučené modely (strom bez omezení hloubky, dlouho trénovaná neuronová síť): odhady
+  blízko 0 a 1, které se na nových datech nepotvrdí.
+- Posun dat v čase: model trénovaný na minulosti odhaduje podle dřívější míry odchodů.
+- SVM nevrací pravděpodobnosti, dopočítávají se dodatečně.
+
+Opravit to jde
+- Posun po úpravě tříd jde opravit dodatečně: přepočtem šancí podle poměru tříd, nebo
+  Plattovou či izotonickou kalibrací. Pak by teoretický práh fungoval i u upravených modelů.
+- Proto netvrdit „úpravy tříd jsou špatně“, ale: úpravy rozbijí pravděpodobnosti, a bez
+  dalšího kroku je jednodušší model nechat bez úprav a hledat práh na validačním vzorku.
+- [OVĚŘIT] Možná citace k tématu: van den Goorbergh et al. (2022), Journal of the American
+  Medical Informatics Association (vliv úprav nevyváženosti na kalibraci).
+
+
+-------------------------------------------------------------------------------
+18. PRÁH NEBO ÚPRAVY TŘÍD? KOMBINACE OBOU (ověřeno mimo notebook, zatím jen tady)
+-------------------------------------------------------------------------------
+[ČÁST PRÁCE (odhad): praktická část, kapitola Nevyvážené třídy a volba prahu,
+ hned za kalibrací jako doplňující důkaz]
+
+Otázka
+- Dá se posun pravděpodobností po úpravě tříd vyvážit posunem prahu? Existuje
+  kombinace váhy (nebo undersamplingu) a prahu, která je lepší než samotný práh?
+
+Pokus (GB, 50 000 zákazníků; ke každé variantě hledán nejvýhodnější práh na validaci,
+zisk kampaně s výchozími parametry z kapitoly 3.2; test = stejný práh na testovacím vzorku)
+    varianta                         PR-AUC  opt. práh  zisk val.  zisk test  zisk při 0,33 (val.)
+    bez úprav                        0,586   0,35       624 100    615 500      621 800
+    váha churnu 2×                   0,583   0,51       624 300    615 600      452 400
+    váha churnu 3×                   0,582   0,60       626 000    610 000      406 100
+    váha churnu 5×                   0,579   0,70       622 800    606 100      286 600
+    váha churnu 8×                   0,578   0,79       622 000    607 100     −127 500
+    váha churnu 11× (≈ balanced)     0,573   0,83       625 200    608 500   −1 356 300
+    undersampling, 50 % zůstavších   0,579   0,52       620 500    605 500      445 500
+    undersampling, 30 % zůstavších   0,570   0,66       609 900    600 600      393 200
+    undersampling, 20 % zůstavších   0,568   0,77       597 700    595 700      268 300
+    undersampling, 10 % zůstavších   0,562   0,87       585 600    579 800   −1 134 100
+    (zisky v Kč; „váha churnu k×“ = každý odcházející zákazník má v tréninku váhu k)
+
+Výsledek
+- Ano, vyvážit to jde: optimální práh roste s každou úpravou tříd (0,35 → 0,51 → … → 0,83).
+  Úprava tříd a posun prahu dělají totéž, jen každá jinou cestou.
+- Kombinace ale nic nepřinese: zisk při optimálním prahu je u vah prakticky stejný
+  (622 000 až 626 000 Kč na validaci, rozdíly v rámci šumu). Váha 3× má nejlepší zisk na
+  validaci, ale na testu je horší než varianta bez úprav, jde tedy o náhodu validačního vzorku.
+- PR-AUC s každou úpravou mírně klesá (0,586 → 0,573): pořadí zákazníků se trochu zhoršuje.
+- Undersampling je horší než váhy, protože zahazuje data; zisk klesá, i když práh dohledáme
+  (585 600 Kč při ponechání 10 % zůstavších).
+- Teoretický práh 0,33 funguje jen bez úprav.
+- Formulace do textu: „Hledání prahu na modelu bez úprav dosáhne stejného zisku jako
+  kombinace úprav tříd s posunutým prahem, zachová kalibraci a je jednodušší.“
+
+Omezení pokusu (uvést poctivě)
+- Jen GB (hlavní model, viz bod 16), jeden vzorek 50 000 zákazníků, jeden běh bez opakování;
+  rozdíly 1 až 2 tisíce Kč nepřeceňovat.
+- Oversampling v pokusu není (dřívější měření ukázalo, že se chová podobně jako váhy tříd).
+- Pokud má být v práci jako graf (váha → optimální práh a zisk), je potřeba ho dopočítat
+  s opakováními; v notebooku zatím není.
+
+
+19. ODHAD VELIKOSTI VZORKU: PROGRESIVNÍ VZORKOVÁNÍ vs. BISEKCE (laboratoř claude_laborator/03b)
+(podklad: claude_laborator/precompute_sample_size_methods.py, výsledky training_cache.json,
+reference_learning_curves.json, method_runs.json; spočítáno 30. 11. 2026 na Macu)
+
+Uspořádání pokusu (uvést do metodiky)
+- Klíč (natvrdo) a odhady jsou úplně oddělené: klíč má vlastní náhodné vzorky (posun 1000+),
+  metody vlastní (posun 2000+), nikdy se nepotkají. Jinak by se bisekce s cílem 95 % trefila
+  z principu (stejné pravidlo i stejné modely).
+- Klíč: GB a síť 3 × 64, hrubá mřížka 200 až 700 000 (10 opakování) a jemná po 2 % mezi
+  4 000 a 60 000 (30 opakování), na všech 700 000 také 30 opakování.
+- Metody běží doopravdy: trénují přesně na velikostech, které si samy určí, každý krok se
+  ukládá jako snapshot. Základní nastavení: progresivní vzorkování n0 = 500, násobek 2,
+  okolí ±25 %, hranice zisku 5 %; bisekce κ = 10, cíl 95 % maxima, půlí do 2 %.
+  GB 10 běhů, síť 5 (progresivní) a 3 (bisekce) běhy, každý na jiných datech.
+- Losování opakování opraveno ve funkci training_sample(): každé opakování má vlastní
+  náhodné pořadí zákazníků (dřív posunuté okno, u 60 000 zákazníků překryv 87 %, teď 8 %).
+  Vzorky se uvnitř opakování dál vnořují. Týká se i předpočtu learning curves v notebooku 3
+  (přepočítán 30. 11.), zmínit v metodice.
+
+Hranice zisku 5 % (formulace do textu)
+- Zisk = o kolik procent by se současné PR-AUC zlepšilo, kdybychom data zdvojnásobili
+  (sklon × n ÷ PR-AUC). NENÍ to totéž jako pravidlo 95 % nejlepšího PR-AUC: hranice se dívá
+  na sklon křivky (další krok), pravidlo 95 % na její výšku (vůči maximu).
+- V praxi: hranice = náklad na další krok ÷ výnos z 1 % zlepšení PR-AUC (bez peněz:
+  nejmenší zlepšení, které nás zajímá; spodní mez dává šum mezi opakováními, u nás asi 2 %).
+- 5 % volíme jen pro výukové účely; určení hranice v praxi je mimo rámec práce (omezení).
+
+Výsledky (GB; přepočteno 1. 12. 2026 s early_stopping=True, viz bod 20)
+- Klíč 95 % maxima (0,596): 15 340 zákazníků, 95% interval z bootstrapu 14 745 až 15 958 (asi ±4 %).
+- Klíč pro metodu 1 (skutečné zdvojnásobení dat přidá méně než 5 %): 2 705 (2 274 až 3 218).
+  Obě otázky dávají velmi jiné odpovědi: zisky pod 5 % na jedno zdvojnásobení se sčítají přes několik zdvojnásobení.
+- Bisekce s cílem 95 %: 10 běhů mezi 14 550 a 16 259 (medián 15 917, +4 %), tedy asi −5 až +6 % od klíče.
+- Progresivní vzorkování s hranicí 5 %: 4 000 (1×), 8 000 (2×), 16 000 (7×); daleko za svým klíčem
+  (2 705), protože zisk odhadnutý z přímky v okolí bodu přeceňuje (křivka se během zdvojnásobení ohýbá).
+  Že skončilo blízko 95 % maxima, je shoda náhod.
+- Statistická kritéria selhávají v obou směrech: sklon „může být 0“ se zastavil hned u 500 zákazníků
+  (šum na malých vzorcích, interval −0,011 až 0,248), bisekce s t-testem došla k 612 525
+  (rozdíly 0,0002 až 0,002 PR-AUC jsou u velkých dat statisticky významné).
+
+Výsledky (neuronová síť)
+- Klíč 95 % maxima (0,585): 50 222 zákazníků (44 578 až 56 545, asi ±12 %), křivka je tam plochá.
+  Klíč pro metodu 1: 3 828 (2 705 až 5 823).
+- Progresivní vzorkování selhalo: 5 běhů skončilo u 1 000, 2 000, 2 000, 8 000 a 16 000,
+  tedy 3× až 50× příliš brzy (falešné plato).
+- Bisekce sítě s cílem 95 %: 3 běhy skončily u 52 137, 57 604 a 58 287, tedy o 4 až 16 % nad klíčem,
+  ale pořád v plochém úseku, kde je klíč sám nejistý (44 578 až 56 545). Na rozdíl od progresivního
+  vzorkování se nenechala zmást; jeden běh trval asi 30 minut, skoro polovinu (43 %) zabraly modely na všech datech.
+  Dva ze tří běhů leží za horní hranicí intervalu klíče; chyba je na bezpečné straně (víc dat, model nebude horší).
+
+Závěr (formulace do textu)
+- Když si můžeme dovolit model na všech datech, je spolehlivější bisekce s cílem, u hladké
+  (GB) i nehezké (síť) křivky; nezávisí na zvolené hranici a falešné plato na začátku ji nezmate.
+- Bisekce ale musí aspoň jednou natrénovat model na všech datech (u sítě skoro polovina času běhu).
+  Když jsou všechna data příliš drahá nebo je teprve sbíráme, zbývá progresivní vzorkování;
+  to je jeho jediná skutečná výhoda.
+- Výsledek progresivního vzorkování je potřeba ověřit, hlavně u modelů s nevyrovnanou křivkou:
+  podezřele malý odhad zkontrolovat pár modely na několikanásobku dat (např. 4×); když jsou
+  výrazně lepší, metoda se zastavila brzy. U podezřele velkého odhadu se podívat na natrénované
+  body, jestli křivka opravdu ještě roste.
+- Na našich datech je trénink GB levný (všech 700 000 za pár sekund), metody se tu vyplatí hlavně
+  jako ukázka; prakticky se vyplatí tam, kde je každý krok drahý (ladění hyperparametrů, hodiny
+  na model, data se teprve získávají).
+
+Podrobnosti vyřazené z notebooku 3. 12. 2026 (notebook je zjednodušený, do metodiky textu patří)
+- Výpočet optima z referenční křivky: průměr opakování pro každou velikost, vyhlazení průměrem velikostí
+  lišících se nejvýš o 7 % (na jemné mřížce po 2 % asi 7 velikostí), optimum = nejmenší vzorek, od kterého
+  vyhlazená křivka ve všech větších velikostech zůstane nad 95 % PR-AUC na 700 000 (bisekce naopak
+  rozhoduje vždy jen podle jednoho středu).
+- Interval optima: bootstrap opakování, 200×, u každé velikosti výběr s vracením stejného počtu modelů
+  (30, resp. 10), prostředních 95 % výsledků. GB 14 745 až 15 958, síť 44 578 až 56 545.
+- Cena referenční křivky: 4 640 modelů na model (47 velikostí hrubé mřížky × 10, 138 velikostí jemné
+  mřížky × 30, 700 000 × 30); trénování GB asi 16 minut, síť asi 3,8 hodiny.
+- Srovnání ceny (medián běhu): bisekce GB 140 modelů za asi 1 minutu, síť 120 modelů za asi 30 minut;
+  obvyklá learning curve (48 velikostí × 10) GB 480 modelů za 3 minuty, síť 75 minut; bisekce s t-testem
+  (GB) 80 modelů za 2,5 minuty. Čas klesá méně než počet modelů, protože bisekce trénuje drahé modely
+  na všech datech a na prvních velkých středech.
+- Test sklonu (LRLS) v progresivním vzorkování: v okolí bodu řady 3 velikosti (n ÷ 1,25, n, n × 1,25),
+  každá 10×, proložení přímkou (linregress), 95% interval sklonu ze Studentova rozdělení. Příklad bod
+  2 000: sklon 0,020 PR-AUC na 1 000 zákazníků, interval 0,006 až 0,035, zisk 0,0203 × 2 ÷ 0,495 ≐ 8,2 %.
+  Zisk = sklon × (n ÷ 1 000) ÷ průměrné PR-AUC v okolí bodu.
+- Statistické zastavení (Provost et al.): se začátkem 500 stop hned u 500, se začátkem 1 000 a víc se
+  nezastaví a dojde k 512 000.
+
+Omezení (uvést poctivě)
+- Jeden dataset, dva modely, 10, respektive 5 a 3 běhy: dobrá ukázka, ne obecný důkaz.
+- Optimum klíče je určené jen tak přesně, jak dovolí šum (GB asi ±3 až 4 %, síť asi ±15 %).
+- Pomůcky v notebooku nabízejí jen základní nastavení metod; jiná nastavení (n0, násobek, κ, hranice)
+  práce nezkoumá.
+- Kritérium cíl 95 % porovnává jen průměry κ modelů, bez statistického testu: neříká, jak jistě střed
+  cíl splnil. Statistické kritérium (t-test) zase žádnou přípustnou ztrátu nemá a u velkých dat prokáže
+  i prakticky zanedbatelný rozdíl (0,0005 až 0,002 PR-AUC), takže bisekce s ním skončila u 612 525
+  zákazníků. Snížit počet opakování, aby byl test méně citlivý, není řešení: i se 3 modely by prokázal
+  rozdíl kolem 0,001 PR-AUC, tedy asi 25× menší než přípustná ztráta 5 % (asi 0,03), a výsledek by
+  určoval šum (pozorováno: κ = 5 → 508 648, κ = 10 → 612 525, κ = 20 → 656 262).
+
+- Progresivní vzorkování dává jen hrubý orientační odhad (od kolika zákazníků se další data přestávají
+  vyplácet); přesnosti bisekce dosáhnout nemůže, protože maximum nezná a s přibývajícími daty se mění.
+  Výsledek závisí na hranici zisku; její stanovení (náklady a výnosy) je ekonomická úloha mimo rozsah práce,
+  v laboratoři je jen jednoduchý příklad (15 000 Kč ÷ 2 × 1 500 Kč = 5 %).
+- Pomalejší řada nepomáhá: GB s násobkem 1,5 se zastaví u 10 125 až 12 819 (150 až 330 modelů), s násobkem
+  2 u 8 000 (90 až 210 modelů); skutečná odpověď pro hranici 5 % je 4 000. Nepřesnost nevzniká velikostí
+  kroku, ale odhadem zisku: sklon z okolí bodu prodloužený na celé zdvojnásobení zisk přeceňuje (v bodě
+  8 000 odhad 4,9 %, skutečnost 3,3 %); jemnější řada navíc znamená víc rozhodnutí, a tedy víc šancí,
+  že rozhodne šum.
+
+Rozšíření do budoucna
+- Test neinferiority (non-inferiority test) jako kritérium bisekce: do testu se zadá přípustná ztráta
+  (např. 5 % PR-AUC) a testuje se, jestli lze prokázat, že střed není horší o víc než tuto ztrátu.
+  Spojuje výhody obou kritérií: hranici z cíle a ochranu proti náhodě z t-testu; víc opakování by
+  výsledek zpřesňovalo, ne kazilo. Cíl 95 % použitý v práci je jeho zjednodušená podoba (porovnání
+  průměrů bez testu).
+- Vyhledávání pomocí Gaussova procesu: Olaniran et al. (2026) porovnávají tři metody balíku pmsims,
+  deterministickou bisekci (deterministic bisection), hledání pomocí Gaussova procesu a hybrid gp-bs;
+  nejstabilnější odhady (nejnižší variační koeficient) dalo hledání pomocí Gaussova procesu. V práci
+  nepsat, že studie bisekci doporučuje; bisekce byla zvolena pro jednoduchost výkladu. Studie navíc zadává
+  cíl jako hodnotu metriky (např. AUC aspoň 0,80), takže nepotřebuje model na všech datech; náš cíl
+  95 % maxima je relativní, a proto bisekce maximum natrénovat musí (naše volba, ne vlastnost bisekce).
+
+
+20. EARLY STOPPING U GRADIENT BOOSTINGU (opraveno 1. 12. 2026, uvést v metodice)
+- HistGradientBoostingClassifier má ve výchozím nastavení early_stopping="auto": zapne se jen u vzorků
+  nad 10 000 záznamů. Learning curve GB proto měla u 10 000 schod (PR-AUC +0,009, čas trénování poloviční).
+- Opraveno: early_stopping=True všude (helpers.py, notebook 3 a 4); model se chová stejně u všech velikostí
+  vzorku, stejně jako neuronová síť, která ho měla zapnutý od začátku. Přepočteny learning curves notebooku 3
+  (jen GB) a laboratoř (jen GB). Notebook 2 se nemění (trénuje na 50 000 zákaznících, early stopping tam
+  byl zapnutý vždy).
+- Důsledky: pravidlo 95 % teď pro GB vybírá hloubku 3 a 20 000 zákazníků (dřív bez omezení, 20 000);
+  ukázka přeučení u 1 000 zákazníků je mírnější (trénink 0,744, validace 0,482; dřív 0,990 a 0,419).
+- Zároveň opraveno losování opakování (training_sample, viz bod 19): logistická regrese teď vychází
+  na 1 500 zákazníků (dřív 750).
+- Wrapper metody v notebooku 2 používají kvůli času odlehčené modely (strom min. 50 v listu, random forest
+  50 stromů, klasický GradientBoostingClassifier s 50 stromy); uvést v metodice jako záměr, ne nekonzistenci.
+
+
+21. PŘESTAVBA NOTEBOOKŮ 2 AŽ 4 (4. 12. 2026, uvést v kapitole o tvorbě pomůcky)
+- Laboratoř claude_laborator/03b je zapracovaná do notebooku 3 jako část 5 „Velikost vzorku s menším počtem
+  modelů“ (kapitoly 5.1 až 5.5, pomůcky 5.1 až 5.3). Kontrola na testovacím vzorku je teď část 6. Notebook 03b
+  zůstal jen k porovnání. Bod 19 se tedy týká části 5 notebooku 3.
+- Příklad s hranicí zisku navazuje na kampaň z kapitoly 3.2: hodnota udrženého zákazníka 1 000 Kč (dřív 1 500 Kč),
+  zlepšení PR-AUC o 1 % udrží 3 zákazníky (dřív 2). Hranice zůstává 15 000 ÷ (3 × 1 000) = 5 %.
+- Pomocné funkce: helpers.py a sample_size_lab.py jsou rozdělené na helpers_common.py (společné funkce,
+  notebook 1) a helpers_02.py, helpers_03.py, helpers_04.py. Nevolané funkce byly odstraněny.
+- Znovupoužitelné postupy jsou v knihovně ml_toolkit.py (hlavní složka): remove_high_vif, forward_selection,
+  backward_elimination, recursive_feature_elimination, one_standard_error_rule,
+  bisection_sample_size, progressive_sampling. Notebook 4 (SHAP) v knihovně záměrně není, je předmětem dalšího pokračování práce. Funkce jsou samostatné
+  (vlastní importy) a dávají stejná čísla jako notebooky (ověřeno: VIF, dopředná selekce).
+- Lasso a reprodukovatelnost: LogisticRegression(penalty="l1", solver="liblinear") bez random_state dává při
+  slabé pokutě pokaždé trochu jiné váhy (liblinear náhodně míchá data). U korelovaných cen se mezi běhy
+  prohazovaly last_list_price a last_paid (jednou má váhu nula jeden, podruhé druhý). V notebooku 2 je teď
+  random_state=SEED. Hezky to ilustruje, že Lasso mezi korelovanými atributy volí nestabilně (podklad pro
+  text u embedded metod). Předpočet scripts/precompute_combinations.py random_state u L1 zatím nemá
+  (přepočet trvá dlouho), uvést jako drobné omezení reprodukovatelnosti.
+- Úlohy: řešení jsou ve widgetech místo bloků <details>. Nové úlohy: notebook 2 „Najděte atribut, který si
+  Lasso rozmyslí“ (místo výčtu atributů při C = 0,001, který byl vidět ve výstupu buňky), notebook 3
+  „Ověřte nejvýhodnější práh na testovacím vzorku“ (místo hledání prahu 0,35, který text prozradil).
+
+[2026-12-04 večer] Podklady z úloh v notebooku 2 a 4 (pro kapitoly o výběru atributů a vysvětlitelnosti)
+- Cramérovo V u gender × city vychází 0,62, ale vztah nevzniká tím, kde kdo žije: u zákazníků z city_1 je
+  pohlaví v 97 % případů „unknown“, u ostatních měst v 29 %. Jde o společně chybějící údaje z registrace.
+  Do textu jako ukázka, že asociační míry nerozliší skutečnou souvislost od společně chybějících hodnot.
+- VIF po jednom: na pěti vymyšlených atributech (zaplaceno = cena − sleva, aktivní dny, věk) mají
+  cena, sleva a zaplaceno VIF nekonečno, po vyřazení zaplacené částky klesnou pod 2. Smazání všech
+  atributů s VIF ≥ 10 najednou by zbytečně vyřadilo i cenu a slevu. Ilustrace, proč se VIF počítá iterativně.
+- η² u ANOVA na čtyřech zákaznících (hodiny 2, 4, 6, 8, skupiny TRUE/FALSE): celkový součet čtverců 20,
+  mezi skupinami 16, η² = 0,8. Vhodné jako jednoduchý ruční příklad k F-testu.
+- Shapleyho hodnota na dvou hráčích (Adam sám 300 Kč, Bára sama 100 Kč, spolu 600 Kč): 400 a 200 Kč,
+  přínos spolupráce (200 Kč) se dělí rovným dílem. Jednoduchý příklad k výkladu SHAP.
+- Kapitola 2.4 notebooku 2 (přehled hledání duplicit) zrušena, notebook má teď kapitoly 2.1 až 2.7:
+  2.4 filtrační, 2.5 wrapper, 2.6 embedded metody, 2.7 kombinace metod. Odkazy v textu práce na kapitoly
+  notebooku 2 je potřeba zkontrolovat.
+
+[2026-12-05] Úlohy a jejich vyhodnocení (pro kapitolu Návrh pomůcky a kapitoly 5 až 7)
+- Úlohy vznikají iterativně: návrh v chatu, živý náhled widgetu, připomínky autora, teprve potom zápis do notebooku.
+- Úlohy s více odpověďmi hodnotí každou odpověď zvlášť; typická chyba dostane konkrétní vysvětlení a nepočítá se
+  jako nesprávný pokus, řešení se ukáže po dvou nesprávných pokusech, u správné odpovědi je vysvětlení ke každé části.
+- Příklad hladovosti wrapper metod na třech atributech (A 0,30, B 0,25, C 0,24, A + B 0,33, A + C 0,34, B + C 0,40,
+  A + B + C 0,41): dopředná selekce skončí u A + C, zpětná eliminace u nejlepší dvojice B + C.
+- Počet modelů pro p atributů: zpětná eliminace 1 + p + (p − 1) + … + 2, RFE p modelů (pro 7 atributů 28 proti 7,
+  pro 27 atributů 378 proti 27).
+
+
+[2026-12-05 večer] Notebook 3 přestavěn (nahrazuje poznámku o části 5 a 6 výše)
+- Část 4 „Kolik dat model potřebuje“: 4.1 modely a složitost, 4.2 pravidlo událostí na atribut, 4.3 bisekce,
+  4.4 ověření na learning curve a referenční křivce, 4.5 learning curves všech modelů a volba kombinace,
+  4.6 progresivní vzorkování. Kontrola na testovacím vzorku je část 5. Pomůcky 4.1 až 4.4.
+- Hrubá learning curve gradient boostingu bez omezení hloubky: 10 000 zákazníků pod 95 % (93,1 %), 20 000 nad (95,7 %);
+  bisekce 15 746, referenční křivka 15 340. Síť 3 × 64: 20 000 má 92,7 %, 50 000 má 95,8 %, referenční křivka 50 222.
+
+[2026-12-05 večer, 2] Notebook 3, část 4 „Metody odhadu velikosti vzorku dat“ (nahrazuje předchozí poznámku)
+- 4.1 modely, 4.2 pravidlo událostí, 4.3 learning curves (pomůcka 4.1), 4.4 bisekce, 4.5 statistické kritérium,
+  4.6 cíl 95 % (pomůcka 4.2), 4.7 referenční křivka, 4.8 progresivní vzorkování (pomůcky 4.3 a 4.4), část 5 test.
+- Nejmenší vzorek s 95 % nejlepšího PR-AUC (hrubé learning curves): logistická regrese 500, random forest 20 000,
+  gradient boosting 20 000, neuronová síť 50 000, rozhodovací strom 100 000. Pravidlo: 1 600 a 15 600.
+- Úspora při ladění (100 nastavení × 5): GB 18 min na všech datech proti asi 1 min, síť 3 × 64 skoro 9 h proti asi 48 min.
