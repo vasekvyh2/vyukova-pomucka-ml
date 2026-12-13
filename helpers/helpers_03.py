@@ -933,7 +933,8 @@ class LearningCurveTool:
                                            else captions[len(captions) // 2], description="velikost vzorku:",
                                            continuous_update=True, layout=w.Layout(width="680px"),
                                            style={"description_width": "initial"})
-        self._others_html = w.Checkbox(value=False, description="ukázat validační křivky ostatních modelů")
+        self._others_html = w.Checkbox(value=False, description="ukázat validační křivky ostatních modelů", indent=False,
+                                       layout=w.Layout(width="auto"))
         self._graf, self._numbers_html = w.HTML(), w.HTML()
         self._model_changes = False
 
