@@ -17,7 +17,7 @@ metody     Progresivní vzorkování a bisekce poběží doopravdy: trénují p�
 
 Každé natrénování se hned ukládá do training_cache.json; po přerušení skript pokračuje tam, kde skončil.
 
-Spuštění v hlavní složce (kde jsou soubory helpers_*.py):
+Spuštění v hlavní složce (projektu):
     python scripts/precompute_sample_size_methods.py              (obě části, nejdřív reference)
     python scripts/precompute_sample_size_methods.py reference
     python scripts/precompute_sample_size_methods.py metody
@@ -29,13 +29,30 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # soubory helpers_*.py jsou v hlavní složce
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "helpers"))  # soubory helpers_*.py jsou ve složce helpers
 import helpers_common as common
 import helpers_03 as nb3
 
 HERE = Path(__file__).resolve().parent.parent / "results" / "sample_size"   # výstupy a cache
 HERE.mkdir(parents=True, exist_ok=True)
 MODELS = {"gradient boosting": "bez omezení", "neuronová síť": "3 × 64"}
+OTISK = None      # otisk dat, ze kterých předpočet vzniká (nastaví main); notebook podle něj pozná zastaralý předpočet
+SKLEARN = None
+
+
+def stamp(state):
+    """Doplní do výsledku otisk dat a verzi scikit-learn."""
+    state.setdefault("meta", {}).update({"otisk": OTISK, "scikit_learn": SKLEARN})
+    return state
+
+
+def fresh(state, empty, name):
+    """Rozpracovaný výsledek z jiných dat nebo atributů nepoužijeme a začneme znovu."""
+    old_one = state.get("meta", {}).get("otisk")
+    if old_one is not None and old_one != OTISK:
+        print(f"{name}: uložený výsledek vznikl z jiných dat nebo atributů, počítám znovu.", flush=True)
+        return empty
+    return state
 MAX_N = 700_000
 COARSE = [int(x) for x in np.unique(np.round(np.geomspace(200, MAX_N, 48)))]
 FINE = [int(x) for x in np.unique(np.round(np.geomspace(4_000, 60_000, round(np.log(15) / np.log(1.02)) + 1)))]
@@ -62,6 +79,10 @@ class Trainer:
     def __init__(self, data, cache_file):
         self.data, self.file = data, cache_file
         self.cache = json.loads(cache_file.read_text(encoding="utf-8")) if cache_file.exists() else {}
+        if self.cache.get("_otisk", OTISK) != OTISK:   # cache z jiných dat nebo atributů zahodíme
+            print("cache: vznikla z jiných dat nebo atributů, začínám s prázdnou.", flush=True)
+            self.cache = {}
+        self.cache["_otisk"] = OTISK
         self.new = 0
 
     def __call__(self, model, n, posun):
@@ -78,21 +99,21 @@ class Trainer:
         self.file.write_text(json.dumps(self.cache), encoding="utf-8")
 
 
-def reference(trainer, out, zkouska=False):
+def reference(trainer, out, trial=False):
     runs = []
     for model in MODELS:
         sizes = sorted(set(COARSE) | set(FINE))
-        if zkouska:
+        if trial:
             sizes = [s for s in sizes if s <= 6_000][::6]
         t0 = time.time()
         for n in sizes:
-            opakovani = 2 if zkouska else (30 if (n in FINE or n == MAX_N) else 10)
+            opakovani = 2 if trial else (30 if (n in FINE or n == MAX_N) else 10)
             for rep in range(opakovani):
                 r = trainer(model, n, REFERENCE_POSUN + rep)
                 runs.append({"model": model, "n": n, "opakovani": rep, "pr_auc": r["pr_auc"], "cas": r["cas"]})
             print(f"reference: {model} n = {n:>7} hotovo, {(time.time() - t0) / 60:.1f} min", flush=True)
         trainer.save()
-    out.write_text(json.dumps({"meta": {"posun": REFERENCE_POSUN, "jemna_mrizka": FINE, "hotovo": True}, "runs": runs},
+    out.write_text(json.dumps(stamp({"meta": {"posun": REFERENCE_POSUN, "jemna_mrizka": FINE, "hotovo": True}, "runs": runs}),
                               ensure_ascii=False), encoding="utf-8")
 
 
@@ -100,7 +121,7 @@ def _neighbours(n, width=WIDTH):
     return [round(n / width), n, round(n * width)]
 
 
-def progressive(trainer, model, beh, kriterium, tol, max_n, reps, n0=N0, factor=FACTOR, width=WIDTH, do_konce=False):
+def progressive(trainer, model, beh, kriterium, tol, max_n, reps, n0=N0, factor=FACTOR, width=WIDTH, run_to_end=False):
     """Progresivní vzorkování: geometrická řada, v okolí bodu tři velikosti po `reps` modelech, přímka a rozhodnutí.
     S do_konce=True pokračuje až na konec dat (pro pískoviště: kritérium se pak vyhodnotí v notebooku)."""
     kroky, n = [], n0
@@ -114,28 +135,28 @@ def progressive(trainer, model, beh, kriterium, tol, max_n, reps, n0=N0, factor=
         ci = (fit.slope - t * fit.stderr, fit.slope + t * fit.stderr)
         zisk = fit.slope * n / 1000 / y.mean()
         stop = (ci[0] <= 0 <= ci[1]) if kriterium == "nula" else (zisk < tol)
-        posledni = round(n * factor * width) > max_n
+        last_ = round(n * factor * width) > max_n
         kroky.append({"n": n, "velikosti": velikosti, "modely": [[v, k, r["pr_auc"], r["cas"]] for v, k, r in body],
                       "prumer": float(y.mean()), "sklon": float(fit.slope), "ci": [float(ci[0]), float(ci[1])],
-                      "zisk": float(zisk), "zastavit": bool(stop), "konec_dat": bool(posledni and not stop)})
-        if (stop and not do_konce) or posledni:
+                      "zisk": float(zisk), "zastavit": bool(stop), "konec_dat": bool(last_ and not stop)})
+        if (stop and not run_to_end) or last_:
             return kroky
         n = int(round(n * factor))
 
 
 def bisection(trainer, model, beh, kriterium, tol, max_n, reps):
     """Bisekce: modely na maximu a minimu, pak středy intervalu, dokud není užší než 2 %."""
-    def trenuj(n):
+    def train(n):
         res = [trainer(model, n, METHOD_POSUN + 100 * beh + k) for k in range(reps)]
         return [r["pr_auc"] for r in res], [r["cas"] for r in res]
-    top, top_cas = trenuj(max_n)
-    bottom, bottom_cas = trenuj(MIN_N)
-    kroky = [{"krok": 0, "n": [max_n, MIN_N], "pr_auc": [top, bottom], "cas": [top_cas, bottom_cas],
+    top, top_time = train(max_n)
+    bottom, bottom_cas = train(MIN_N)
+    kroky = [{"krok": 0, "n": [max_n, MIN_N], "pr_auc": [top, bottom], "cas": [top_time, bottom_cas],
               "lo": MIN_N, "hi": max_n}]
     lo, hi = MIN_N, max_n
     while hi / lo > 1 + BISECTION_PRECISION:
         mid = (lo + hi) // 2
-        vals, cas = trenuj(mid)
+        vals, cas = train(mid)
         if kriterium == "cíl":
             p = None
             ok = np.mean(vals) >= tol * np.mean(top)
@@ -151,14 +172,15 @@ def bisection(trainer, model, beh, kriterium, tol, max_n, reps):
     return kroky
 
 
-def methods(trainer, out, zkouska=False):
+def methods(trainer, out, trial=False):
     state = json.loads(out.read_text(encoding="utf-8")) if out.exists() else {"runs": []}
+    state = fresh(state, {"runs": []}, "metody")
     done = {(r["model"], r["metoda"], r["kriterium"], r["beh"]) for r in state["runs"]}
-    max_n, reps = (20_000, 3) if zkouska else (MAX_N, KAPPA)
+    max_n, reps = (20_000, 3) if trial else (MAX_N, KAPPA)
     t0 = time.time()
     for model in MODELS:
         for cfg in CONFIGS:
-            for beh in range(min(1, cfg["behy"][model]) if zkouska else cfg["behy"][model]):
+            for beh in range(min(1, cfg["behy"][model]) if trial else cfg["behy"][model]):
                 key = (model, cfg["metoda"], cfg["kriterium"], beh)
                 if key in done:
                     continue
@@ -167,13 +189,13 @@ def methods(trainer, out, zkouska=False):
                 state["runs"].append({"model": model, "metoda": cfg["metoda"], "kriterium": cfg["kriterium"],
                                       "tol": cfg["tol"], "beh": beh, "kroky": run})
                 trainer.save()
-                out.write_text(json.dumps(state, ensure_ascii=False), encoding="utf-8")
-                konec = run[-1]["n"] if cfg["metoda"] == "progresivní" else run[-1]["hi"]
-                print(f"metody: {model}, {cfg['metoda']} ({cfg['kriterium']}), běh {beh + 1}: odhad {konec}, "
+                out.write_text(json.dumps(stamp(state), ensure_ascii=False), encoding="utf-8")
+                end_ = run[-1]["n"] if cfg["metoda"] == "progresivní" else run[-1]["hi"]
+                print(f"metody: {model}, {cfg['metoda']} ({cfg['kriterium']}), běh {beh + 1}: odhad {end_}, "
                       f"{(time.time() - t0) / 60:.1f} min", flush=True)
     state["meta"] = {"posun": METHOD_POSUN, "n0": N0, "nasobek": FACTOR, "okoli": WIDTH, "kappa": reps,
                      "max_n": max_n, "presnost_bisekce": BISECTION_PRECISION, "hotovo": True}
-    out.write_text(json.dumps(state, ensure_ascii=False), encoding="utf-8")
+    out.write_text(json.dumps(stamp(state), ensure_ascii=False), encoding="utf-8")
 
 
 # Pískoviště: každé nastavení, které nabízejí posuvníky v pomůckách, proběhne doopravdy jednou (data běhu 1).
@@ -184,59 +206,66 @@ SANDBOX_PROGRESSIVE = {
 SANDBOX_BISECTION = {"gradient boosting": {"cíl": [5, 10, 20], "t-test": [5, 10, 20]}, "neuronová síť": {"cíl": [5, 10]}}
 
 
-def sandbox(trainer, out, zkouska=False):
+def sandbox(trainer, out, trial=False):
     state = json.loads(out.read_text(encoding="utf-8")) if out.exists() else {"progresivní": [], "bisekce": []}
-    hotove_p = {(r["model"], r["n0"], r["nasobek"], r["okoli"]) for r in state["progresivní"]}
-    hotove_b = {(r["model"], r["kriterium"], r["kappa"]) for r in state["bisekce"]}
+    state = fresh(state, {"progresivní": [], "bisekce": []}, "pískoviště")
+    done_p = {(r["model"], r["n0"], r["nasobek"], r["okoli"]) for r in state["progresivní"]}
+    done_b = {(r["model"], r["kriterium"], r["kappa"]) for r in state["bisekce"]}
     t0 = time.time()
-    for model, mrizka in SANDBOX_PROGRESSIVE.items():
-        max_n = 20_000 if zkouska else mrizka["max_n"]
-        for n0 in mrizka["n0"][:2] if zkouska else mrizka["n0"]:
-            for a in mrizka["nasobek"]:
-                for w in mrizka["okoli"]:
-                    if (model, n0, a, w) in hotove_p:
+    for model, grid_lines in SANDBOX_PROGRESSIVE.items():
+        max_n = 20_000 if trial else grid_lines["max_n"]
+        for n0 in grid_lines["n0"][:2] if trial else grid_lines["n0"]:
+            for a in grid_lines["nasobek"]:
+                for w in grid_lines["okoli"]:
+                    if (model, n0, a, w) in done_p:
                         continue
-                    kroky = progressive(trainer, model, 0, "zisk", 0.0, max_n, 3 if zkouska else KAPPA,
-                                        n0=n0, factor=a, width=w, do_konce=True)
+                    kroky = progressive(trainer, model, 0, "zisk", 0.0, max_n, 3 if trial else KAPPA,
+                                        n0=n0, factor=a, width=w, run_to_end=True)
                     state["progresivní"].append({"model": model, "n0": n0, "nasobek": a, "okoli": w, "max_n": max_n,
                                                  "kroky": kroky})
                     trainer.save()
-                    out.write_text(json.dumps(state, ensure_ascii=False), encoding="utf-8")
+                    out.write_text(json.dumps(stamp(state), ensure_ascii=False), encoding="utf-8")
                     print(f"pískoviště: {model}, progresivní n0 = {n0}, a = {a}, okolí ±{round((w - 1) * 100)} %: "
                           f"{len(kroky)} bodů řady, {(time.time() - t0) / 60:.1f} min", flush=True)
-    for model, krit in SANDBOX_BISECTION.items():
-        for kriterium, kappy in krit.items():
-            for kappa in kappy:
-                if (model, kriterium, kappa) in hotove_b:
+    for model, criterion_box in SANDBOX_BISECTION.items():
+        for kriterium, kappa_options in criterion_box.items():
+            for kappa in kappa_options:
+                if (model, kriterium, kappa) in done_b:
                     continue
                 tol = 0.95 if kriterium == "cíl" else 0.05
-                kroky = bisection(trainer, model, 0, kriterium, tol, 20_000 if zkouska else MAX_N, 3 if zkouska else kappa)
+                kroky = bisection(trainer, model, 0, kriterium, tol, 20_000 if trial else MAX_N, 3 if trial else kappa)
                 state["bisekce"].append({"model": model, "kriterium": kriterium, "kappa": kappa, "kroky": kroky})
                 trainer.save()
-                out.write_text(json.dumps(state, ensure_ascii=False), encoding="utf-8")
+                out.write_text(json.dumps(stamp(state), ensure_ascii=False), encoding="utf-8")
                 print(f"pískoviště: {model}, bisekce ({kriterium}), κ = {kappa}: odhad {kroky[-1]['hi']}, "
                       f"{(time.time() - t0) / 60:.1f} min", flush=True)
     state["hotovo"] = True
-    out.write_text(json.dumps(state, ensure_ascii=False), encoding="utf-8")
+    out.write_text(json.dumps(stamp(state), ensure_ascii=False), encoding="utf-8")
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("casti", nargs="*", help="reference, metody, piskoviste (výchozí: všechny)")
-    parser.add_argument("--zkouska", action="store_true", help="rychlá zkouška na malých vzorcích (do jiných souborů)")
+    parser.add_argument("--zkouska", dest="trial", action="store_true", help="rychlá zkouška na malých vzorcích (do jiných souborů)")
     args = parser.parse_args()
     args.casti = args.casti or ["reference", "metody", "piskoviste"]
     if set(args.casti) - {"reference", "metody", "piskoviste"}:
         parser.error("části jsou jen reference, metody a piskoviste")
-    suffix = "_zkouska" if args.zkouska else ""
-    data = common.prepare_data(pd.read_csv(common.DATA_PATH), common.load_selected_features()["atributy"])
+    suffix = "_zkouska" if args.trial else ""
+    global OTISK, SKLEARN
+    import sklearn
+    df = pd.read_csv(common.DATA_PATH)
+    atributy = common.load_selected_features()["atributy"]
+    OTISK = {"pocet_radku": len(df), "atributy": atributy, "seed": common.SEED}
+    SKLEARN = sklearn.__version__
+    data = common.prepare_data(df, atributy)
     trainer = Trainer(data, HERE / f"training_cache{suffix}.json")
     if "reference" in args.casti:
-        reference(trainer, HERE / f"reference_learning_curves{suffix}.json", args.zkouska)
+        reference(trainer, HERE / f"reference_learning_curves{suffix}.json", args.trial)
     if "metody" in args.casti:
-        methods(trainer, HERE / f"method_runs{suffix}.json", args.zkouska)
+        methods(trainer, HERE / f"method_runs{suffix}.json", args.trial)
     if "piskoviste" in args.casti:
-        sandbox(trainer, HERE / f"sandbox_runs{suffix}.json", args.zkouska)
+        sandbox(trainer, HERE / f"sandbox_runs{suffix}.json", args.trial)
     trainer.save()
 
 

@@ -1,0 +1,103 @@
+{
+  "data": {
+    "zákazníků": 969903,
+    "odchodů": 86820,
+    "md5": "4eda1f1b8bd0bf34c751a7a409716913"
+  },
+  "rozdělení": {
+    "SEED": 42,
+    "TEST_SIZE": 100000,
+    "VALIDATION_SIZE": 100000
+  },
+  "atributy": [
+    "membership_len",
+    "auto_renew",
+    "last_plan_days",
+    "monthly_price",
+    "plan_changes",
+    "days_since_canceled",
+    "trend",
+    "days_since_last_active"
+  ],
+  "scikit-learn": "1.9.1",
+  "kampaň": {
+    "OFFER_COST": 100,
+    "CUSTOMER_VALUE": 1000,
+    "CAMPAIGN_SUCCESS": 30
+  },
+  "learning curves": {
+    "md5": "7ae179f57e8c147b4276654b26a2d2ee",
+    "vytvořeno": "2026-12-08 14:51"
+  },
+  "pravidlo výběru": {
+    "OPTIMUM_SHARE": 0.95,
+    "TIME_TOLERANCE": 0.1
+  },
+  "výběr kombinací": {
+    "logistická regrese": {
+      "velikost": 2000,
+      "hloubka": "–"
+    },
+    "rozhodovací strom": {
+      "velikost": 100000,
+      "hloubka": "12"
+    },
+    "random forest": {
+      "velikost": 20000,
+      "hloubka": "12"
+    },
+    "gradient boosting": {
+      "velikost": 20000,
+      "hloubka": "3"
+    },
+    "neuronová síť": {
+      "velikost": 100000,
+      "hloubka": "2 × 32"
+    }
+  },
+  "model_settings.json": {
+    "logistická regrese": {
+      "velikost": 2000,
+      "hloubka": null
+    },
+    "rozhodovací strom": {
+      "velikost": 100000,
+      "hloubka": 12
+    },
+    "random forest": {
+      "velikost": 20000,
+      "hloubka": 12
+    },
+    "gradient boosting": {
+      "velikost": 20000,
+      "hloubka": 3
+    },
+    "neuronová síť": {
+      "velikost": 100000,
+      "hloubka": "2 × 32"
+    }
+  },
+  "předpočty": {
+    "precompute_combinations.json": {
+      "md5": "e94ba2aa80f89c7012af7f8dd987e1a0",
+      "vytvořeno": "2026-12-08 13:35"
+    },
+    "sample_size/reference_learning_curves.json": {
+      "md5": "9aaa39eda74168d1b3facdae9d289288",
+      "vytvořeno": null
+    },
+    "sample_size/method_runs.json": {
+      "md5": "ef3bdd6e397733b75854094263ad94bb",
+      "vytvořeno": null
+    },
+    "sample_size/sandbox_runs.json": {
+      "md5": "8a631f6e2ff4c8ded3b6aecf461dd981",
+      "vytvořeno": null
+    },
+    "test_check.json": {
+      "md5": "45c189ec5987b30af1e95809ff526da3",
+      "vytvořeno": null
+    }
+  },
+  "uloženo": "2026-12-13 11:32"
+}

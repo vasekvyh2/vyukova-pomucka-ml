@@ -1,0 +1,152 @@
+{
+ "podpis": {
+  "kombinace": {
+   "logistická regrese": [
+    "–",
+    2000,
+    "–",
+    10000
+   ],
+   "rozhodovací strom": [
+    "12",
+    100000,
+    "12",
+    700000
+   ],
+   "random forest": [
+    "12",
+    20000,
+    "20",
+    700000
+   ],
+   "gradient boosting": [
+    "3",
+    20000,
+    "bez omezení",
+    700000
+   ],
+   "neuronová síť": [
+    "2 × 32",
+    100000,
+    "3 × 64",
+    700000
+   ]
+  },
+  "atributy": [
+   "membership_len",
+   "auto_renew",
+   "last_plan_days",
+   "monthly_price",
+   "plan_changes",
+   "days_since_canceled",
+   "trend",
+   "days_since_last_active"
+  ],
+  "zakazniku": 969903,
+  "odchazejicich": 86820,
+  "seed": 42,
+  "scikit-learn": "1.9.1"
+ },
+ "radky": [
+  {
+   "model": "logistická regrese",
+   "varianta": "zvolená kombinace",
+   "hloubka": "–",
+   "velikost vzorku": 2000,
+   "PR-AUC test": 0.463,
+   "ROC-AUC test": 0.803,
+   "čas trénování [s]": 0.02,
+   "zisk na testu [Kč]": 402100
+  },
+  {
+   "model": "logistická regrese",
+   "varianta": "nejlepší kombinace",
+   "hloubka": "–",
+   "velikost vzorku": 10000,
+   "PR-AUC test": 0.472,
+   "ROC-AUC test": 0.797,
+   "čas trénování [s]": 0.01,
+   "zisk na testu [Kč]": 430500
+  },
+  {
+   "model": "rozhodovací strom",
+   "varianta": "zvolená kombinace",
+   "hloubka": "12",
+   "velikost vzorku": 100000,
+   "PR-AUC test": 0.554,
+   "ROC-AUC test": 0.845,
+   "čas trénování [s]": 0.2,
+   "zisk na testu [Kč]": 593600
+  },
+  {
+   "model": "rozhodovací strom",
+   "varianta": "nejlepší kombinace",
+   "hloubka": "12",
+   "velikost vzorku": 700000,
+   "PR-AUC test": 0.577,
+   "ROC-AUC test": 0.856,
+   "čas trénování [s]": 1.59,
+   "zisk na testu [Kč]": 616900
+  },
+  {
+   "model": "random forest",
+   "varianta": "zvolená kombinace",
+   "hloubka": "12",
+   "velikost vzorku": 20000,
+   "PR-AUC test": 0.564,
+   "ROC-AUC test": 0.85,
+   "čas trénování [s]": 0.24,
+   "zisk na testu [Kč]": 600500
+  },
+  {
+   "model": "random forest",
+   "varianta": "nejlepší kombinace",
+   "hloubka": "20",
+   "velikost vzorku": 700000,
+   "PR-AUC test": 0.595,
+   "ROC-AUC test": 0.86,
+   "čas trénování [s]": 14.22,
+   "zisk na testu [Kč]": 628500
+  },
+  {
+   "model": "gradient boosting",
+   "varianta": "zvolená kombinace",
+   "hloubka": "3",
+   "velikost vzorku": 20000,
+   "PR-AUC test": 0.555,
+   "ROC-AUC test": 0.844,
+   "čas trénování [s]": 0.12,
+   "zisk na testu [Kč]": 587200
+  },
+  {
+   "model": "gradient boosting",
+   "varianta": "nejlepší kombinace",
+   "hloubka": "bez omezení",
+   "velikost vzorku": 700000,
+   "PR-AUC test": 0.595,
+   "ROC-AUC test": 0.859,
+   "čas trénování [s]": 2.46,
+   "zisk na testu [Kč]": 628100
+  },
+  {
+   "model": "neuronová síť",
+   "varianta": "zvolená kombinace",
+   "hloubka": "2 × 32",
+   "velikost vzorku": 100000,
+   "PR-AUC test": 0.563,
+   "ROC-AUC test": 0.844,
+   "čas trénování [s]": 5.53,
+   "zisk na testu [Kč]": 582000
+  },
+  {
+   "model": "neuronová síť",
+   "varianta": "nejlepší kombinace",
+   "hloubka": "3 × 64",
+   "velikost vzorku": 700000,
+   "PR-AUC test": 0.584,
+   "ROC-AUC test": 0.856,
+   "čas trénování [s]": 91.01,
+   "zisk na testu [Kč]": 614200
+  }
+ ]
+}

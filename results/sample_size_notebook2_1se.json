@@ -1,0 +1,106 @@
+{
+ "popis": "Bisekce velikosti trénovacího vzorku pro notebook 2: gradient boosting, všech 27 atributů, kritérium jedné směrodatné chyby proti modelu na celém zásobníku.",
+ "datum": "2026-12-08T12:10:41",
+ "sklearn": "1.9.1",
+ "atributu": 27,
+ "testovaci_vzorek": 100000,
+ "validacni_vzorek": 100000,
+ "zasobnik": 769903,
+ "opakovani": 10,
+ "min_n": 1000,
+ "presnost": 0.02,
+ "pr_auc_meritko": 0.6094978539552863,
+ "smerodatna_chyba": 0.004965329374587622,
+ "hranice": 0.6045325245806987,
+ "vysledek": 277323,
+ "modelu": 100,
+ "kroky": [
+  {
+   "step": 0,
+   "n": 769903,
+   "pr_auc_mean": 0.6094978539552863,
+   "pr_auc_std": 0.00037626675326024595,
+   "good_enough": true
+  },
+  {
+   "step": 0,
+   "n": 1000,
+   "pr_auc_mean": 0.4610944217557159,
+   "pr_auc_std": 0.018538594048101303,
+   "good_enough": false
+  },
+  {
+   "step": 1,
+   "n": 385451,
+   "pr_auc_mean": 0.6064565734410998,
+   "pr_auc_std": 0.0005604521899489329,
+   "good_enough": true,
+   "lower": 1000,
+   "upper": 385451
+  },
+  {
+   "step": 2,
+   "n": 193225,
+   "pr_auc_mean": 0.6028410622633017,
+   "pr_auc_std": 0.0014381215529285366,
+   "good_enough": false,
+   "lower": 193225,
+   "upper": 385451
+  },
+  {
+   "step": 3,
+   "n": 289338,
+   "pr_auc_mean": 0.6047927535756255,
+   "pr_auc_std": 0.0009119325591269357,
+   "good_enough": true,
+   "lower": 193225,
+   "upper": 289338
+  },
+  {
+   "step": 4,
+   "n": 241281,
+   "pr_auc_mean": 0.6040818690607577,
+   "pr_auc_std": 0.0008333142227337143,
+   "good_enough": false,
+   "lower": 241281,
+   "upper": 289338
+  },
+  {
+   "step": 5,
+   "n": 265309,
+   "pr_auc_mean": 0.604165168458745,
+   "pr_auc_std": 0.0006491812598565296,
+   "good_enough": false,
+   "lower": 265309,
+   "upper": 289338
+  },
+  {
+   "step": 6,
+   "n": 277323,
+   "pr_auc_mean": 0.6045692614874325,
+   "pr_auc_std": 0.0007270777005285403,
+   "good_enough": true,
+   "lower": 265309,
+   "upper": 277323
+  },
+  {
+   "step": 7,
+   "n": 271316,
+   "pr_auc_mean": 0.6045112838471047,
+   "pr_auc_std": 0.0008320404117262082,
+   "good_enough": false,
+   "lower": 271316,
+   "upper": 277323
+  },
+  {
+   "step": 8,
+   "n": 274319,
+   "pr_auc_mean": 0.6043766510227246,
+   "pr_auc_std": 0.0009023354890847767,
+   "good_enough": false,
+   "lower": 274319,
+   "upper": 277323
+  }
+ ],
+ "cas_s": 449
+}

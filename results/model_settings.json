@@ -1,6 +1,6 @@
 {
   "logistická regrese": {
-    "velikost": 1500,
+    "velikost": 2000,
     "hloubka": null
   },
   "rozhodovací strom": {
@@ -11,12 +11,12 @@
     "velikost": 20000,
     "hloubka": 12
   },
-  "neuronová síť": {
-    "velikost": 100000,
-    "hloubka": "2 × 32"
-  },
   "gradient boosting": {
     "velikost": 20000,
     "hloubka": 3
+  },
+  "neuronová síť": {
+    "velikost": 100000,
+    "hloubka": "2 × 32"
   }
 }

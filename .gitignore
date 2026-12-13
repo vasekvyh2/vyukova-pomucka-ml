@@ -1,9 +1,12 @@
 # Data: v gitu je jen komprimovaná kopie data/KKBOX_data.csv.xz (samotné CSV má přes 100 MB)
 data/*.csv
 
-# Zálohy a pracovní soubory, které nejsou výstupem práce
+# Zálohy a pracovní soubory, které nejsou výstupem pomůcky
 backups/
 claude_laborator/
+thesis/
+scripts/make_thesis_figures.py
+results/log_*.txt
 
 # Průběžné soubory předpočtů (výsledky v results/ v gitu zůstávají)
 *.tmp

@@ -1,0 +1,160 @@
+{
+ "popis": "Bisekce velikosti trénovacího vzorku pro notebook 2: gradient boosting, všech 27 atributů, cíl 95 % průměrného PR-AUC modelu na celém zásobníku.",
+ "kriterium": "cil",
+ "datum": "2026-12-08T17:24:15",
+ "sklearn": "1.9.1",
+ "atributu": 27,
+ "testovaci_vzorek": 100000,
+ "validacni_vzorek": 100000,
+ "zasobnik": 769903,
+ "opakovani": 10,
+ "min_n": 1000,
+ "presnost": 0.02,
+ "pr_auc_meritko": 0.6094978539552863,
+ "smerodatna_chyba": 0.004965329374587622,
+ "hranice": 0.579022961257522,
+ "vysledek": 28782,
+ "modelu": 130,
+ "kroky": [
+  {
+   "step": 0,
+   "n": 769903,
+   "pr_auc_mean": 0.6094978539552863,
+   "pr_auc_std": 0.00037626675326024595,
+   "good_enough": true
+  },
+  {
+   "step": 0,
+   "n": 1000,
+   "pr_auc_mean": 0.4610944217557159,
+   "pr_auc_std": 0.018538594048101303,
+   "good_enough": false
+  },
+  {
+   "step": 1,
+   "n": 385451,
+   "pr_auc_mean": 0.6064565734410998,
+   "pr_auc_std": 0.0005604521899489329,
+   "good_enough": true,
+   "lower": 1000,
+   "upper": 385451
+  },
+  {
+   "step": 2,
+   "n": 193225,
+   "pr_auc_mean": 0.6028410622633017,
+   "pr_auc_std": 0.0014381215529285366,
+   "good_enough": true,
+   "lower": 1000,
+   "upper": 193225
+  },
+  {
+   "step": 3,
+   "n": 97112,
+   "pr_auc_mean": 0.5969273807793564,
+   "pr_auc_std": 0.0018846587784036414,
+   "good_enough": true,
+   "lower": 1000,
+   "upper": 97112
+  },
+  {
+   "step": 4,
+   "n": 49056,
+   "pr_auc_mean": 0.5881494597460651,
+   "pr_auc_std": 0.0025521695209673053,
+   "good_enough": true,
+   "lower": 1000,
+   "upper": 49056
+  },
+  {
+   "step": 5,
+   "n": 25028,
+   "pr_auc_mean": 0.5756953420839179,
+   "pr_auc_std": 0.004100146988604695,
+   "good_enough": false,
+   "lower": 25028,
+   "upper": 49056
+  },
+  {
+   "step": 6,
+   "n": 37042,
+   "pr_auc_mean": 0.5836822004895115,
+   "pr_auc_std": 0.0019881957123189277,
+   "good_enough": true,
+   "lower": 25028,
+   "upper": 37042
+  },
+  {
+   "step": 7,
+   "n": 31035,
+   "pr_auc_mean": 0.5804904519898063,
+   "pr_auc_std": 0.0031461111300806806,
+   "good_enough": true,
+   "lower": 25028,
+   "upper": 31035
+  },
+  {
+   "step": 8,
+   "n": 28031,
+   "pr_auc_mean": 0.5777970792763267,
+   "pr_auc_std": 0.003114341124132782,
+   "good_enough": false,
+   "lower": 28031,
+   "upper": 31035
+  },
+  {
+   "step": 9,
+   "n": 29533,
+   "pr_auc_mean": 0.5791525597735732,
+   "pr_auc_std": 0.0023797737263689393,
+   "good_enough": true,
+   "lower": 28031,
+   "upper": 29533
+  },
+  {
+   "step": 10,
+   "n": 28782,
+   "pr_auc_mean": 0.5791451768350988,
+   "pr_auc_std": 0.0033611922163968256,
+   "good_enough": true,
+   "lower": 28031,
+   "upper": 28782
+  },
+  {
+   "step": 11,
+   "n": 28406,
+   "pr_auc_mean": 0.5785438325077412,
+   "pr_auc_std": 0.0032156239485204175,
+   "good_enough": false,
+   "lower": 28406,
+   "upper": 28782
+  }
+ ],
+ "presnost_mereni": [
+  {
+   "validacni_vzorek": 100000,
+   "odchazejicich": 8951,
+   "pr_auc": 0.5913000110146381,
+   "smerodatna_chyba": 0.005275970694861198
+  },
+  {
+   "validacni_vzorek": 12500,
+   "odchazejicich": 1119,
+   "pr_auc": 0.5996843064029846,
+   "smerodatna_chyba": 0.014195469528531424
+  },
+  {
+   "validacni_vzorek": 25000,
+   "odchazejicich": 2238,
+   "pr_auc": 0.5924680402384759,
+   "smerodatna_chyba": 0.010911047906840282
+  },
+  {
+   "validacni_vzorek": 50000,
+   "odchazejicich": 4476,
+   "pr_auc": 0.6005484132046034,
+   "smerodatna_chyba": 0.007934694620113654
+  }
+ ],
+ "cas_s": 262
+}
