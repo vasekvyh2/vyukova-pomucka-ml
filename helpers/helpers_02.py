@@ -1703,7 +1703,7 @@ def task_arbiter_rule(selector):
         hint="Z každé dvojice se vyřadí ten atribut, který je v pořadí rozhodčí metody níž.",
         solution="Krok duplicit tedy neřekne, který atribut je „lepší“ obecně, ale jen podle zvolené rozhodčí "
                  "metody, a jiná rozhodčí metoda může z dvojice ponechat opačný atribut. Ověřit si to můžete "
-                 "v pomůcce 2.B: v seznamu vyřazených atributů je u každého krok a důvod.").show()
+                 "v pomůcce 2.2.B: v seznamu vyřazených atributů je u každého krok a důvod.").show()
 
 
 def task_arbiter_mi(selector):
@@ -1731,7 +1731,7 @@ def task_arbiter_mi(selector):
         hint="Ořez přidává atributy v pořadí rozhodčí metody. Jak rychle poroste PR-AUC, když jsou užitečné "
              "atributy v pořadí pozdě?",
         solution=f"S rozhodčí metodou MI zůstane <b>{n_mi}</b> atributů místo {n_default} (ověříte v pomůcce "
-                 f"2.B). MI řadí atributy podle toho, jak silně souvisí s churnem každý sám. Atributy jako "
+                 f"2.2.B). MI řadí atributy podle toho, jak silně souvisí s churnem každý sám. Atributy jako "
                  f"<code>days_since_last_active</code> nebo <code>trend</code>, které modelu pomáhají až spolu "
                  f"s ostatními, dá na konec, a křivka PR-AUC proto roste pomalu. Ořez musí jít daleko, než "
                  f"dosáhne hranice jedné směrodatné chyby, a cestou vezme i atributy, které moc nepřidají.").show()

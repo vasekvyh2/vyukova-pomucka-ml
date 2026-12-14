@@ -997,7 +997,7 @@ class LearningCurveTool:
 
 
 def show_learning_curve_tool(path_=LEARNING_CURVES_FILE):
-    """Načte předpočet learning curves a zobrazí interaktivní pomůcku 4.A (kapitola 4.3)."""
+    """Načte předpočet learning curves a zobrazí interaktivní pomůcku 3.4.A (kapitola 4.3)."""
     lc = load_learning_curves(path_)
     meta = lc.attrs["meta"]
     print(f"Načteno: {len(lc)} natrénování ({len(summarize_curves(lc))} kombinací modelu, hloubky a velikosti, "
@@ -1280,7 +1280,7 @@ def task_imbalance(table):
 
 
 # ---------------------------------------------------------------------------------------------------------------
-# Kapitola 3: SMOTE na vymyšlených zákaznících se dvěma atributy (pomůcka 3.A a úloha 3.a)
+# Kapitola 3: SMOTE na vymyšlených zákaznících se dvěma atributy (pomůcka 3.3.A a úloha 3.a)
 # ---------------------------------------------------------------------------------------------------------------
 
 SMOTE_TOY_CHURNED = [(4, 150), (2, 165), (9, 140), (7, 170), (6, 128), (12, 130), (3, 195), (8, 190), (11, 185),
@@ -1295,7 +1295,7 @@ def _smote_dist(a, b):
 
 
 def _smote_toy_stayed():
-    """Zůstávající zákazníci pomůcky 3.A: 55 náhodných bodů vpravo (pevné semínko), žádný těsně u osamělého
+    """Zůstávající zákazníci pomůcky 3.3.A: 55 náhodných bodů vpravo (pevné semínko), žádný těsně u osamělého
     odcházejícího, aby byl dobře vidět."""
     rng = np.random.RandomState(9)
     body = []
@@ -1418,7 +1418,7 @@ _SMOTE_TOOL_HTML = r"""
 
 
 def smote_tool():
-    """Pomůcka 3.A: SMOTE krok za krokem na vymyšlených zákaznících. Student kliká přímo do grafu, proto je pomůcka
+    """Pomůcka 3.3.A: SMOTE krok za krokem na vymyšlených zákaznících. Student kliká přímo do grafu, proto je pomůcka
     napsaná v JavaScriptu: běží ve výstupu buňky a na Python ani na ipywidgets nečeká."""
     import uuid
     data = json.dumps({"churn": SMOTE_TOY_CHURNED, "stay": _smote_toy_stayed(), "scale": SMOTE_TOY_SCALE,
@@ -1427,7 +1427,7 @@ def smote_tool():
 
 
 def task_smote_points():
-    """Úloha 3.a: student v pomůcce 3.A vytvoří jednoho zákazníka, který zapadne mezi odcházející, a jednoho, který
+    """Úloha 3.a: student v pomůcce 3.3.A vytvoří jednoho zákazníka, který zapadne mezi odcházející, a jednoho, který
     bude šum. Každý se hodnotí zvlášť: SMOTE ho musí umět vytvořit a podle 7 nejbližších skutečných zákazníků musí
     ležet mezi odcházejícími (nejvýš 2 zůstávající), nebo mezi zůstávajícími (aspoň 5). Zákazník na hranici a
     prohozená políčka dostanou radu a nepočítají se jako nesprávný pokus."""
@@ -1448,7 +1448,7 @@ def task_smote_points():
              "má nejbližší odcházející sousedy daleko, úsečka k nim vede přes zůstávající zákazníky a noví "
              "„odcházející“ na ní padnou mezi ně. Tam, kde se odcházející a zůstávající překrývají, proto SMOTE "
              "přidává šum.")
-    procedure = ("Zákazníky si vytvořte v pomůcce 3.A nad úlohou a jejich atributy opište z tabulky pod grafem. Pro první "
+    procedure = ("Zákazníky si vytvořte v pomůcce 3.3.A nad úlohou a jejich atributy opište z tabulky pod grafem. Pro první "
               "políčko začněte od odcházejícího uprostřed oranžové skupiny. Pro šum začněte od odcházejícího, který "
               "stojí sám mezi zůstávajícími.")
 
@@ -1508,9 +1508,9 @@ def task_smote_points():
 
     task_ = SmoteTask("smote", None, ["vytvořte zákazníka, který zapadne mezi odcházející",
                                      "vytvořte zákazníka, který bude šum, tedy padne mezi zůstávající"],
-                     hint="Zákazníky si vytvořte v pomůcce 3.A nad úlohou a jejich atributy opište z tabulky pod grafem. "
+                     hint="Zákazníky si vytvořte v pomůcce 3.3.A nad úlohou a jejich atributy opište z tabulky pod grafem. "
                           "Šum vznikne, když SMOTE začne u odcházejícího, který je daleko od ostatních odcházejících.")
-    task_.question = "V pomůcce 3.A vytvořte dva nové zákazníky a jejich atributy zadejte do políček níže."
+    task_.question = "V pomůcce 3.3.A vytvořte dva nové zákazníky a jejich atributy zadejte do políček níže."
     return task_.show()
 
 
@@ -1943,7 +1943,7 @@ _KRITERIA_BIS = {"cíl": "cíl: 95 % maxima", "t-test": "t-test: rozdíl není v
 
 
 class RepeatedRunsTool:
-    """Pomůcka 4.D (kapitola 4.6): přehraje opakované běhy progresivního vzorkování se základním nastavením (jiní zákazníci)."""
+    """Pomůcka 3.4.D (kapitola 4.6): přehraje opakované běhy progresivního vzorkování se základním nastavením (jiní zákazníci)."""
 
     def __init__(self, runs=None, ref=None):
         self.runs, self.ref = _runs(runs), _ref(ref)
@@ -2085,7 +2085,7 @@ def task_network_runs(runs=None):
 
 def task_ttest_why(sb=None):
     """Úloha 4.4.a: proč bisekce s t-testem skončila skoro u všech dat. Řešení pak zavede cíl 95 %."""
-    kroky = sandbox_bisection(_sandbox(sb), "gradient boosting", "t-test", 10)   # stejný běh jako v pomůcce 4.B
+    kroky = sandbox_bisection(_sandbox(sb), "gradient boosting", "t-test", 10)   # stejný běh jako v pomůcce 3.4.B
     top = np.mean(kroky[0]["pr_auc"][0])
     differences = [top - np.mean(k["pr_auc"]) for k in kroky[1:] if not k["dost_dobry"]]
     od, do = min(differences), max(differences)
@@ -2111,21 +2111,23 @@ def task_ttest_why(sb=None):
                                "<br><br>Statistické kritérium je pro nás proto moc přísné. Rozumnější je říct předem, kolik "
                                "výkonu jsme ochotní obětovat za menší vzorek, tedy zvolit <b>cíl</b>. V praxi se hranice "
                                "volí podle toho, kolik nás stojí data a výpočet a kolik přinese lepší model, například podle "
-                               "zisku z kampaně (kapitola 5). Studie zadává cíl jako rozdíl metriky, třeba AUC o 0,05 nižší "
-                               "než při velkém vzorku. My pro výuku zvolíme <b>95 % PR-AUC na všech datech</b>: střed je "
+                               "zisku z kampaně (kapitola 5). Tak postupuje i citovaná studie, která průměr modelů na středu "
+                               "porovná s předem zvoleným cílem. My pro výuku zvolíme <b>95 % PR-AUC na všech datech</b>: střed je "
                                f"dost dobrý, když jeho průměrné PR-AUC dosáhne aspoň 0,95 × {_num(top)} = "
-                               f"{_num(0.95 * top)}. Ztrátu 5 % PR-AUC tedy přijmeme výměnou za menší vzorek.").show()
+                               f"{_num(0.95 * top)}. Ztrátu 5 % PR-AUC tedy přijmeme výměnou za menší vzorek."
+                               "<br><br>Pozor i na opačný případ: když t-test rozdíl neprokáže, ještě to neznamená, že je "
+                               "střed stejně dobrý. Při malém počtu opakování může testu jen chybět síla.").show()
 
 
 def task_bisection_target(sb=None, kappa=10):
-    """Úloha 4.4.b: kde skončí bisekce s cílem 95 % (pomůcka 4.B) a kolik modelů natrénuje.
+    """Úloha 4.4.b: kde skončí bisekce s cílem 95 % (pomůcka 3.4.B) a kolik modelů natrénuje.
     Past: krok 0 trénuje ještě maximum a minimum."""
     sb = _sandbox(sb)
     kroky = sandbox_bisection(sb, "gradient boosting", "cíl", kappa)
     midpoints = len(kroky) - 1
     end_, modely = estimate(kroky), (midpoints + 2) * kappa
     ttest = estimate(sandbox_bisection(sb, "gradient boosting", "t-test", kappa))
-    method = _method("v pomůcce 4.B přepněte „kdy je vzorek dost dobrý“ na cíl, nechte gradient boosting a "
+    method = _method("v pomůcce 3.4.B přepněte „kdy je vzorek dost dobrý“ na cíl, nechte gradient boosting a "
                      f"κ = {kappa} a klikněte na „Do konce“. Pomůcka napíše, kde bisekce skončila a po kolika krocích. "
                      "Každý krok natrénoval κ modelů na jednom středu a krok 0 ještě κ modelů na maximu a κ na minimu.")
     return _MethodNumbersTask(
@@ -2186,7 +2188,7 @@ def _choices(sb, model, key_):
 
 
 class ProgressiveSamplingTool:
-    """Pomůcka 4.C k progresivnímu vzorkování (kapitola 4.6): posuvníky nastavení, každé nastavení proběhlo doopravdy (soubor sandbox_runs.json)."""
+    """Pomůcka 3.4.C k progresivnímu vzorkování (kapitola 4.6): posuvníky nastavení, každé nastavení proběhlo doopravdy (soubor sandbox_runs.json)."""
 
     def __init__(self, sb=None, ref=None):
         self.sb, self.ref = _sandbox(sb), _ref(ref)
@@ -2278,7 +2280,7 @@ class ProgressiveSamplingTool:
 
 
 class BisectionTool:
-    """Pomůcka 4.B k bisekci (kapitola 4.4): krok za krokem, každé nastavení (kritérium, κ) proběhlo doopravdy."""
+    """Pomůcka 3.4.B k bisekci (kapitola 4.4): krok za krokem, každé nastavení (kritérium, κ) proběhlo doopravdy."""
 
     def __init__(self, sb=None, ref=None):
         self.sb, self.ref = _sandbox(sb), _ref(ref)
@@ -2535,7 +2537,7 @@ big[big["PR-AUC validace"] >= 0.95 * best]["velikost"].min()   # nejmenší vzor
          (rule - 0.5, rule + 0.5, "blízko", "To je odhad z pravidla. Ptáme se, co ukázala learning curve."),
          (max(sizes) - 0.5, max(sizes) + 0.5, "blízko", "To je největší vzorek. Hledáme nejmenší, který stačí.")],
         label="nejmenší dost velký vzorek:", decimals=0,
-        hint="V pomůcce 4.A vyberte neuronovou síť 3 × 64 a posouvejte velikost vzorku, dokud dlaždice "
+        hint="V pomůcce 3.4.A vyberte neuronovou síť 3 × 64 a posouvejte velikost vzorku, dokud dlaždice "
              "„z nejlepšího PR-AUC“ neukáže aspoň 95 %. Nebo to spočítejte kódem z tabulky <code>lc</code>: "
              "zkopírujte ho do nové buňky pod úlohou, místo ___ doplňte, co chybí, a spusťte ho." + _pre(skeleton),
         solution=f"Síť 3 × 64 potřebuje <b>{fmt_number(answer)}</b> zákazníků ({_c(share_ans, 1)} % nejlepšího "

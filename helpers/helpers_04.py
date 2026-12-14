@@ -1,6 +1,6 @@
 """Pomůcky k notebooku 04_explainability.ipynb (vysvětlitelnost modelu, SHAP).
 
-Přesný výpočet Shapleyho hodnot pro jednoho zákazníka (přes všech 256 týmů atributů), pomůcky 3.A a 5.A
+Přesný výpočet Shapleyho hodnot pro jednoho zákazníka (přes všech 256 týmů atributů), pomůcky 4.3.A a 4.5.A
 a úlohy notebooku 4. Společné funkce jsou v helpers_common.py.
 
 Přesný výpočet dává stejné hodnoty jako knihovna shap s pozadím (shap.TreeExplainer(model, data=background)),
@@ -211,7 +211,7 @@ def _value_text(attribute, v):
 
 
 # ---------------------------------------------------------------------------------------------------
-# Graf waterfall jako SVG (pomůcky 3.A a 5.A)
+# Graf waterfall jako SVG (pomůcky 4.3.A a 4.5.A)
 # ---------------------------------------------------------------------------------------------------
 
 def _nice_ticks(lo, hi, count=7):
@@ -302,11 +302,11 @@ def _signed(v, d=2):
 
 
 # ---------------------------------------------------------------------------------------------------
-# Pomůcka 3.A: SHAP krok za krokem
+# Pomůcka 4.3.A: SHAP krok za krokem
 # ---------------------------------------------------------------------------------------------------
 
 def shap_order_tool(model, data, customers, background):
-    """Pomůcka 3.A: student skládá pořadí, ve kterém atributy přicházejí do týmu, a sleduje přírůstky.
+    """Pomůcka 4.3.A: student skládá pořadí, ve kterém atributy přicházejí do týmu, a sleduje přírůstky.
 
     Pro zvoleného zákazníka se jednou spočítají hodnoty všech 256 týmů (256 × 100 předpovědí modelu).
     Každé dokončené pořadí se přidá do průměru přírůstků; tlačítko Všechna pořadí ukáže přesný průměr
@@ -422,11 +422,11 @@ def shap_order_tool(model, data, customers, background):
 
 
 # ---------------------------------------------------------------------------------------------------
-# Pomůcka 5.A: Vymyslete si zákazníka
+# Pomůcka 4.5.A: Vymyslete si zákazníka
 # ---------------------------------------------------------------------------------------------------
 
 def customer_builder(model, data, customers, background, X_train):
-    """Pomůcka 5.A: student mění hodnoty atributů zákazníka a sleduje, jak se změní waterfall,
+    """Pomůcka 4.5.A: student mění hodnoty atributů zákazníka a sleduje, jak se změní waterfall,
     pravděpodobnost odchodu a rozhodnutí kampaně při prahu 0,33. Hodnoty SHAP se počítají přesně."""
     import ipywidgets as w
     columns = list(background.columns)
@@ -932,14 +932,14 @@ new_prediction - model.decision_function(background).mean()   # přírůstek pro
                                 f"<b>{_signed(answer)}</b>. To je přírůstek <code>{attribute}</code>, když přijde do "
                                 f"skupiny první, stejně jako Adamových 300 Kč v pořadí Adam, pak Bára. Je to ale "
                                 f"opravdu jeho podíl na rozdílu {_c(g.values[-1] - empty, 2)}? U Adama ne, po Báře "
-                                f"přidal 500 Kč. Jak je to u atributů, ukáže pomůcka 3.A.")
+                                f"přidal 500 Kč. Jak je to u atributů, ukáže pomůcka 4.3.A.")
     task.full_code = full
     return task.show()
 
 
 def task_attribute_before(model, customer, background, attribute="auto_renew"):
     """Úloha 3.c: po kterém atributu (když přijde před sledovaný atribut) přidá sledovaný atribut nejvíc.
-    Student to hledá v pomůcce 3.A; odpověď i řešení se počítají z hodnot týmů."""
+    Student to hledá v pomůcce 4.3.A; odpověď i řešení se počítají z hodnot týmů."""
     g = _Game(model, np.asarray(customer, dtype=float).reshape(-1), background)
     first = g.value([attribute]) - g.value([])
     after = {x: g.value([x, attribute]) - g.value([x]) for x in g.columns if x != attribute}
@@ -960,7 +960,7 @@ def task_attribute_before(model, customer, background, attribute="auto_renew"):
         days = _value_text("last_plan_days", np.asarray(customer["last_plan_days"]).reshape(-1)[0])
         why = (f"Zákazník má poslední tarif na {days} dní. Když k tomu víme, že má vypnuté obnovení, je to silné "
                f"varování, protože dlouhý tarif mu skončí a sám se neprodlouží. ")
-    method = _method(f"v pomůcce 3.A nechte zákazníka s vysokým rizikem. Klikněte na jeden atribut a hned po něm "
+    method = _method(f"v pomůcce 4.3.A nechte zákazníka s vysokým rizikem. Klikněte na jeden atribut a hned po něm "
                      f"na <code>{attribute}</code>. V tabulce pod grafem přečtěte přírůstek <code>{attribute}</code> "
                      f"ve sloupci „přírůstek v tomto pořadí“ a tlačítkem Začít znovu začněte další pokus. Takhle "
                      f"vyzkoušejte všech sedm atributů a vyberte ten, po kterém je přírůstek největší.")
@@ -1189,7 +1189,7 @@ def task_threshold_gap(model, data, customers):
                                   f"f(x) = {_c(f, 3)}, takže předpověď musí klesnout o <b>{_c(answer, 2)}</b>. V grafu "
                                   f"waterfall to znamená, že modré pruhy musí přibýt nebo červené ubýt aspoň o "
                                   f"{_c(answer, 2)}. Kterou změnou atributu se to dá zařídit, vyzkoušíme v pomůcce "
-                                  f"5.A.").show()
+                                  f"4.5.A.").show()
 
 
 def task_low_risk_red_bar(model, data, customers, background):
@@ -1289,7 +1289,7 @@ def task_offer_changes(model, data, customers, X_train):
     rows = "".join(f"<li>{label}: {_pct(p)} → {'pod prahem' if p < THRESHOLD_OFFER else 'pořád nad prahem'}</li>"
                    for label, p in probs.items())
     return OfferTask("set", answer, options=[c[0] for c in changes],
-                     hint="V pomůcce 5.A vyberte nejistého zákazníka a zkoušejte změny po jedné. Po každé změně "
+                     hint="V pomůcce 4.5.A vyberte nejistého zákazníka a zkoušejte změny po jedné. Po každé změně "
                           "vraťte výchozí hodnoty tlačítkem.",
                      solution=f"Pravděpodobnost po jednotlivých změnách:<ul style='margin:4px 0'>{rows}</ul>"
                               "Pozor na dvě věci. Délku členství kampaň nezmění, takže firmě k ničemu není, i když "
@@ -1344,10 +1344,10 @@ def task_missed_flip(model, data, customers, X_train):
     answer = over[0] if len(over) == 1 else None
     rows = "".join(f"<li>{label}: {_pct(p)}</li>" for label, p in probs.items())
     return _MethodChoice(answer, [c[0] for c in changes],
-                         method=_method("v pomůcce 5.A vyberte zákazníka „model se spletl“ a vyzkoušejte každou změnu "
+                         method=_method("v pomůcce 4.5.A vyberte zákazníka „model se spletl“ a vyzkoušejte každou změnu "
                                         "zvlášť. Po každé změně vraťte výchozí hodnoty tlačítkem. Nad prahem je "
                                         "zákazník tehdy, když věta nad grafem říká, že dostane nabídku."),
-                         hint="V pomůcce 5.A vyberte zákazníka „model se spletl“ a zkoušejte změny po jedné. Po každé "
+                         hint="V pomůcce 4.5.A vyberte zákazníka „model se spletl“ a zkoušejte změny po jedné. Po každé "
                               "změně vraťte výchozí hodnoty tlačítkem.",
                          solution=f"Pravděpodobnost po jednotlivých změnách:<ul style='margin:4px 0'>{rows}</ul>"
                                   "Nad práh zákazníka dostane jen vypnuté obnovení. I nedávné zrušení, které u jiných "
